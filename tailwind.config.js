@@ -8,6 +8,21 @@ export default {
   theme: {
     extend: {
       colors: {
+        obsidian: {
+          950: '#030406',
+          900: '#060709',
+          850: '#0a0c10',
+          800: '#0f1117',
+          700: '#161922',
+          600: '#222736',
+        },
+        edition: {
+          lime: '#ceef00',
+          cyan: '#00f0ff',
+          gold: '#e5c76b',
+          amber: '#f59e0b',
+          violet: '#a855f7',
+        },
         primary: {
           50: '#fdf2f8',
           100: '#fce7f3',
@@ -32,6 +47,19 @@ export default {
           800: '#075985',
           900: '#0c4a6e',
         },
+        renaissance: {
+          gold: '#c5a880',
+          bronze: '#997950',
+          amber: '#d4af37',
+          ivory: '#f4f3ef',
+          chalk: '#eae7e0',
+          stone: '#8a8d94',
+          muted: '#5a5d66',
+          obsidian: '#08090b',
+          charcoal: '#0f1115',
+          surface: '#13161c',
+          border: 'rgba(255, 255, 255, 0.08)',
+        },
         dark: {
           50: '#f8fafc',
           100: '#f1f5f9',
@@ -46,17 +74,22 @@ export default {
         }
       },
       fontFamily: {
-        'sans': ['Inter', 'system-ui', 'sans-serif'],
-        'display': ['Poppins', 'system-ui', 'sans-serif'],
+        'sans': ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        'serif': ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        'cinzel': ['"Cinzel"', 'serif'],
+        'editorial': ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        'tech': ['"Space Grotesk"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+        'display': ['"Outfit"', '"Plus Jakarta Sans"', 'sans-serif'],
       },
       animation: {
-        'fade-in': 'fadeIn 0.5s ease-in-out',
-        'slide-up': 'slideUp 0.5s ease-out',
-        'slide-down': 'slideDown 0.5s ease-out',
-        'scale-in': 'scaleIn 0.3s ease-out',
-        'bounce-slow': 'bounce 2s infinite',
-        'pulse-slow': 'pulse 3s infinite',
-        'float': 'float 3s ease-in-out infinite',
+        'fade-in': 'fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
+        'slide-up': 'slideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1)',
+        'float-slow': 'floatSlow 6s ease-in-out infinite',
+        'pulse-glow': 'pulseGlow 3s ease-in-out infinite',
+        'shimmer': 'shimmer 2.5s linear infinite',
+        'spin-slow': 'spin 20s linear infinite',
+        'marquee': 'marquee 35s linear infinite',
       },
       keyframes: {
         fadeIn: {
@@ -64,25 +97,33 @@ export default {
           '100%': { opacity: '1' },
         },
         slideUp: {
-          '0%': { transform: 'translateY(20px)', opacity: '0' },
+          '0%': { transform: 'translateY(24px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
         },
-        slideDown: {
-          '0%': { transform: 'translateY(-20px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
+        floatSlow: {
+          '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+          '50%': { transform: 'translateY(-10px) rotate(0.5deg)' },
         },
-        scaleIn: {
-          '0%': { transform: 'scale(0.9)', opacity: '0' },
-          '100%': { transform: 'scale(1)', opacity: '1' },
+        pulseGlow: {
+          '0%, 100%': { opacity: '0.4', transform: 'scale(1)' },
+          '50%': { opacity: '0.8', transform: 'scale(1.04)' },
         },
-        float: {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-10px)' },
-        }
+        shimmer: {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' },
+        },
+        marquee: {
+          '0%': { transform: 'translateX(0%)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
       },
-      backdropBlur: {
-        xs: '2px',
-      }
+      backgroundImage: {
+        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+        'blueprint-grid': "radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px)",
+      },
+      backgroundSize: {
+        'grid-size': '28px 28px',
+      },
     },
   },
   plugins: [],

@@ -1,127 +1,230 @@
-import React from 'react'
-import { motion } from 'framer-motion'
-import { useInView } from 'react-intersection-observer'
-import skillBlue from './assert/image/skill_blue.png'
-import skillRed from './assert/image/skill_red.png'
-import skillGreen from './assert/image/skill_green.png'
-import skillYellow from './assert/image/skill_yellow.png'
+﻿import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useInView } from 'react-intersection-observer';
+import { Search, Sparkles, Database, Server, Cpu, Palette } from 'lucide-react';
+import TiltCard from './TiltCard';
+import { soundFX } from '../utils/soundFX';
+
+import skillBlue from './assert/image/skill_blue.png';
+import skillGreen from './assert/image/skill_green.png';
+import skillRed from './assert/image/skill_red.png';
+import skillYellow from './assert/image/skill_yellow.png';
 
 const Skills = () => {
-  const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true })
+  const [filter, setFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true });
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
-  }
+  const skillCategories = [
+    {
+      id: 'frontend',
+      category: 'frontend',
+      title: 'Frontend Architecture',
+      subtitle: 'Server-Side Rendering & Reactive WebGL',
+      skills: ['Next.js (App Router / SSR / SSG)', 'React.js', 'JavaScript (ES6+)', 'TypeScript', 'Tailwind CSS', 'Three.js / WebGL', 'Core Web Vitals'],
+      highlight: 'Server-Side Rendering, 60fps Micro-Animations, Sub-Second LCP',
+      image: skillBlue,
+      accent: '#c5a880',
+    },
+    {
+      id: 'backend',
+      category: 'backend',
+      title: 'Backend & APIs',
+      subtitle: 'Scalable Microservices & Monoliths',
+      skills: ['Node.js', 'Express.js', 'RESTful API Architecture', 'JWT Authentication', 'Role-Based Access Control (RBAC)', 'Asynchronous Queues', 'PHP', 'Java'],
+      highlight: 'Idempotent Payment Pipelines, Rate Limiting, Sub-60ms Responses',
+      image: skillRed,
+      accent: '#d4af37',
+    },
+    {
+      id: 'databases',
+      category: 'databases',
+      title: 'Distributed Stores & Caching',
+      subtitle: 'High-Throughput Relational & In-Memory Stores',
+      skills: ['PostgreSQL (Row-Level Locking)', 'Redis (In-Memory Caching & Session Stores)', 'MySQL', 'ClickHouse (OLAP Analytical Queries)', 'Schema Normalization', 'B-tree & GIN Indexing', 'ACID Transactions'],
+      highlight: 'Eliminated Race Conditions, 40% DB Read Load Reduction via Redis',
+      image: skillYellow,
+      accent: '#eae7e0',
+    },
+    {
+      id: 'devops',
+      category: 'devops',
+      title: 'Linux DevOps & Infrastructure',
+      subtitle: 'Zero-Downtime Production Operations',
+      skills: ['Linux (Ubuntu/Debian Administration)', 'Nginx (Reverse Proxy, SSL/TLS, HTTP/2)', 'Docker Containers', 'Contabo VPS Hosting', 'PM2 Cluster Mode', 'Git / GitHub CI/CD'],
+      highlight: '99.9% Production SLA Uptime, Automated Health Checks',
+      image: skillYellow,
+      accent: '#c5a880',
+    },
+    {
+      id: 'creative',
+      category: 'creative',
+      title: 'UI/UX Architecture & Creative Systems',
+      subtitle: 'Intuitive Ergonomics & Design Tokens',
+      skills: ['Figma', 'Adobe Photoshop', 'Adobe XD', 'Wireframing & Prototyping', 'Design Consultation', 'Mobile First Optimization', 'Branding & Systems'],
+      highlight: '120% Client Engagement Boost, Haute Couture & Apple Aesthetics',
+      image: skillGreen,
+      accent: '#997950',
+    },
+  ];
 
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: { y: 0, opacity: 1, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }
-  }
+  const filteredCategories = skillCategories.filter((cat) => {
+    const matchesFilter = filter === 'all' || cat.category === filter;
+    const matchesSearch =
+      searchQuery === '' ||
+      cat.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      cat.skills.some((s) => s.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      cat.highlight.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesFilter && matchesSearch;
+  });
 
   return (
-    <section id="skills" className="relative w-full bg-[#fcfcfc] dark:bg-[#0a0a0a] font-sans antialiased overflow-hidden py-24 md:py-32 transition-colors duration-500" ref={ref}>
-      <div className="max-w-[1400px] mx-auto px-6 md:px-16 lg:px-24 relative z-10">
+    <section
+      id="skills"
+      ref={ref}
+      className="relative w-full py-28 md:py-36 overflow-hidden z-10 border-t border-white/[0.08] px-6 md:px-16 xl:px-24"
+    >
+      <div className="max-w-7xl mx-auto relative z-10">
         
-        {/* Header Section */}
-        <motion.div 
-          initial={{ opacity: 0, y: 30 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          className="flex flex-col items-start gap-10 mb-20 md:mb-24"
-        >
-          <div className="flex items-center gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-black dark:bg-white" />
-            <span className="text-xs md:text-sm font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">Technical Arsenal</span>
+        {/* HEADER */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-16 gap-8">
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#c5a880]" />
+              <span className="text-xs font-mono font-bold tracking-[0.25em] text-[#c5a880] uppercase">
+                04 // DISTRIBUTED ARSENAL
+              </span>
+            </div>
+            <h2 className="font-serif text-5xl sm:text-7xl lg:text-8xl font-bold text-white uppercase tracking-tight leading-[0.9]">
+              Technical <br />
+              <span className="italic font-light text-[#c5a880]">Blueprint</span>
+            </h2>
           </div>
-          <h2 className="text-5xl md:text-7xl font-normal tracking-[-0.03em] text-black dark:text-white leading-[1.1]">
-            Expertise & <br/> Modern Stack
-          </h2>
-        </motion.div>
 
-        {/* Bento Grid Layout */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate={inView ? "visible" : "hidden"}
-          className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-6 md:auto-rows-[140px]"
-        >
-          {/* Card 1: Frontend (Large, Spans 3 cols, 3 rows) */}
-          <motion.div variants={itemVariants} className="md:col-span-3 md:row-span-3 bg-white dark:bg-[#111] rounded-[2.5rem] p-10 border border-gray-100 dark:border-white/5 shadow-sm group relative overflow-hidden flex flex-col justify-between">
-             <div className="relative z-10">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4 block">Professional</span>
-                <h3 className="text-3xl font-normal text-black dark:text-white mb-4">Frontend Development</h3>
-                <div className="flex flex-wrap gap-2 mt-4">
-                  {["React.js", "Tailwind CSS", "JavaScript", "TypeScript"].map(s => (
-                    <span key={s} className="px-3 py-1 bg-black/5 dark:bg-white/5 rounded-full text-[11px] font-medium text-gray-500 dark:text-gray-400">{s}</span>
-                  ))}
-                </div>
-             </div>
-             <div className="absolute top-1/2 -right-16 -translate-y-1/2 w-64 h-64 opacity-20 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none">
-                <img src={skillBlue} alt="frontend" className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-700" />
-             </div>
-          </motion.div>
+          {/* Interactive Search Bar */}
+          <div className="w-full lg:w-96">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search stack e.g. Docker, Redis, Next.js..."
+                className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white/[0.02] border border-white/10 focus:border-[#c5a880] text-sm text-white placeholder-gray-500 outline-none backdrop-blur-md transition-all font-mono"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-white"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
 
-          {/* Card 2: UI/UX (Spans 2 cols, 2 rows) */}
-          <motion.div variants={itemVariants} className="md:col-span-2 md:row-span-2 bg-white dark:bg-[#111] rounded-[2.5rem] p-10 border border-gray-100 dark:border-white/5 shadow-sm group relative overflow-hidden flex flex-col justify-between">
-             <div className="relative z-10">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4 block">Creative Architecture</span>
-                <h3 className="text-2xl font-normal text-black dark:text-white mb-2">UI/UX Design</h3>
-                <p className="text-[11px] text-gray-400 dark:text-gray-500 font-medium tracking-tight">Figma, Photoshop, Adobe XD, Branding</p>
-             </div>
-             <div className="absolute -right-8 -bottom-8 w-40 h-40 opacity-40 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none">
-                <img src={skillGreen} alt="uiux" className="w-full h-full object-contain group-hover:rotate-12 transition-transform duration-700" />
-             </div>
-          </motion.div>
+        {/* CATEGORY FILTER TABS */}
+        <div className="flex flex-wrap gap-2 md:gap-3 mb-12 pb-4 border-b border-white/[0.08]">
+          {[
+            { id: 'all', label: 'All Stack' },
+            { id: 'frontend', label: 'Frontend & SSR' },
+            { id: 'backend', label: 'Backend & APIs' },
+            { id: 'databases', label: 'Distributed Stores' },
+            { id: 'devops', label: 'DevOps & Linux' },
+            { id: 'creative', label: 'Design & UI/UX' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => {
+                soundFX.playClick();
+                setFilter(tab.id);
+              }}
+              className={`px-4 py-2 rounded-full text-xs font-tech font-bold uppercase tracking-wider transition-all duration-300 ${
+                filter === tab.id
+                  ? 'bg-[#c5a880] text-black shadow-md'
+                  : 'bg-white/[0.02] text-gray-400 hover:text-white hover:bg-white/[0.06] border border-white/5'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-          {/* Card 3: Backend (Wide, Spans 4 cols, 2 rows) */}
-          <motion.div variants={itemVariants} className="md:col-span-4 md:row-span-2 bg-white dark:bg-[#111] rounded-[2.5rem] p-10 border border-gray-100 dark:border-white/5 shadow-sm group relative overflow-hidden flex items-center gap-10">
-             <div className="w-1/2 z-10">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4 block">Scalable Systems</span>
-                <h3 className="text-4xl font-normal text-black dark:text-white mb-6 leading-tight">Backend Engineering</h3>
-                <div className="flex flex-wrap gap-3">
-                  {["Node.js", "Express", "MySQL", "PostgreSQL"].map(s => (
-                    <span key={s} className="text-[10px] font-bold uppercase tracking-tighter text-black dark:text-white border-b border-black/10 dark:border-white/10 pb-0.5">{s}</span>
-                  ))}
-                </div>
-             </div>
-             <div className="absolute right-0 bottom-0 w-[240px] h-[240px] group-hover:scale-105 transition-transform duration-700">
-                <img src={skillRed} alt="backend" className="w-full h-full object-contain" />
-             </div>
-          </motion.div>
+        {/* BENTO GRID OF SKILLS */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <AnimatePresence mode="popLayout">
+            {filteredCategories.map((cat, idx) => (
+              <motion.div
+                key={cat.id}
+                layout
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.4 }}
+                className={cat.id === 'databases' ? 'md:col-span-2 lg:col-span-2' : ''}
+              >
+                <TiltCard className="h-full" tiltStrength={6}>
+                  <div className="bg-[#0e1014]/90 rounded-3xl p-8 h-full flex flex-col justify-between border border-white/[0.08] hover:border-[#c5a880]/40 transition-all duration-500 shadow-xl relative overflow-hidden group">
+                    
+                    <div>
+                      {/* Top Header */}
+                      <div className="flex items-center justify-between mb-4">
+                        <span className="text-[10px] font-mono uppercase tracking-widest text-gray-500">
+                          MODULE {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
+                        </span>
+                        <div
+                          className="w-2 h-2 rounded-full shadow-sm bg-[#c5a880]"
+                        />
+                      </div>
 
-          {/* Card 4: Tools (Small Square, Spans 2 cols, 2 rows) */}
-          <motion.div variants={itemVariants} className="md:col-span-2 md:row-span-2 bg-black dark:bg-white rounded-[2.5rem] p-10 flex flex-col justify-between group">
-             <h3 className="text-2xl font-normal text-white dark:text-black">DevOps & <br/> Modern Tools</h3>
-             <div className="flex justify-between items-end">
-                <div className="flex flex-col gap-1.5 leading-none">
-                   <span className="text-[9px] font-bold text-white/50 dark:text-black/50 tracking-widest">GIT / GITHUB</span>
-                   <span className="text-[9px] font-bold text-white/50 dark:text-black/50 tracking-widest">DOCKERHUB</span>
-                   <span className="text-[9px] font-bold text-white/50 dark:text-black/50 tracking-widest">VITE / GSAP</span>
-                </div>
-                <img src={skillYellow} alt="tech" className="w-16 h-16 object-contain opacity-50 group-hover:opacity-100 transition-opacity" />
-             </div>
-          </motion.div>
+                      <h3 className="text-2xl font-serif font-bold text-white mb-1 group-hover:text-[#c5a880] transition-colors">
+                        {cat.title}
+                      </h3>
+                      <p className="text-xs font-mono text-[#c5a880] mb-6">
+                        {cat.subtitle}
+                      </p>
 
-          {/* Card 5: Languages (Horizontal Wide, Spans 4 cols, 1 row) */}
-          <motion.div variants={itemVariants} className="md:col-span-4 md:row-span-1 bg-white dark:bg-[#111] rounded-[2rem] px-10 border border-gray-100 dark:border-white/5 shadow-sm flex items-center justify-between group">
-             <div className="flex items-center gap-6">
-                <span className="text-xs font-bold uppercase tracking-[0.2em] text-black dark:text-white">Expert Languages</span>
-                <div className="w-8 h-[1px] bg-gray-200 dark:bg-white/10" />
-             </div>
-             <div className="flex gap-8 group-hover:gap-12 transition-all duration-500">
-                {["JAVA", "SQL", "PHP", "TYPESCRIPT"].map(lang => (
-                   <span key={lang} className="text-[10px] font-black tracking-widest text-gray-300 dark:text-gray-700 group-hover:text-black dark:group-hover:text-white transition-colors uppercase whitespace-nowrap">
-                      {lang}
-                   </span>
-                ))}
-             </div>
-          </motion.div>
+                      {/* Skill Tags */}
+                      <div className="flex flex-wrap gap-2 mb-6">
+                        {cat.skills.map((skill, sIdx) => (
+                          <span
+                            key={sIdx}
+                            className="px-3 py-1.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs font-tech text-gray-300 hover:text-white hover:border-[#c5a880]/30 transition-colors"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
 
-        </motion.div>
+                    {/* Footer Highlight */}
+                    <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Sparkles size={13} className="text-[#c5a880]" />
+                        <span className="text-xs font-tech font-medium text-gray-300">
+                          {cat.highlight}
+                        </span>
+                      </div>
+                      {cat.image && (
+                        <img
+                          src={cat.image}
+                          alt="tech-icon"
+                          className="w-7 h-7 object-contain opacity-35 group-hover:opacity-100 transition-opacity"
+                        />
+                      )}
+                    </div>
+
+                  </div>
+                </TiltCard>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
 
       </div>
     </section>
-  )
-}
+  );
+};
 
-export default Skills
+export default Skills;

@@ -1,135 +1,151 @@
-import React from 'react'
-import { motion } from 'framer-motion'
-import { ArrowDown } from 'lucide-react'
-import palanisamyImg from './assert/image/palanisamy-img.png'
-import resume from './assert/pdf/Palanisamy_M.pdf'
+﻿import React, { useRef } from 'react';
+import { FileDown, Layers, Terminal, ArrowDown, ShieldCheck, Activity } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { soundFX } from '../utils/soundFX';
 
 const Hero = () => {
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { 
-      opacity: 1, 
-      transition: { 
-        staggerChildren: 0.15,
-        delayChildren: 0.2
-      } 
-    }
-  }
+  const handleDownloadCV = () => {
+    soundFX.playSuccess();
+    confetti({
+      particleCount: 85,
+      spread: 75,
+      origin: { y: 0.6 },
+      colors: ['#c5a880', '#eae7e0', '#d4af37', '#ffffff'],
+    });
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { 
-      opacity: 1, 
-      y: 0, 
-      transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } 
-    }
-  }
-
-  const handleDownload = () => {
     const link = document.createElement("a");
-    link.href = resume;
-    link.download = "Palanisamy_Resume.pdf";
+    link.href = "/Palanisamy_M_FullStack_Lead_Resume.pdf";
+    link.download = "Palanisamy_M_FullStack_Lead_Resume.pdf";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  }
+  };
+
+  const metrics = [
+    { num: "200+", label: "SYSTEMS SHIPPED", note: "Enterprise & web applications" },
+    { num: "99.9%", label: "PRODUCTION SLA", note: "Contabo Linux VPS & Nginx" },
+    { num: "<60ms", label: "QUERY LATENCY", note: "Redis cache & PostgreSQL GIN" },
+    { num: "+25%", label: "POD VELOCITY", note: "Nutz Technovation Lead" },
+  ];
 
   return (
-    <section id="home" className="relative w-full h-screen bg-[#F9F9F9] dark:bg-[#0d0d0d] overflow-hidden flex text-[#111] dark:text-gray-100 font-sans antialiased transition-colors duration-500">
-      
-      {/* Sidebar Info - Match Image Aesthetic */}
-      <div className="hidden lg:flex absolute left-0 top-0 bottom-0 w-20 flex-col justify-between items-center py-20 z-20">
-        <div className="rotate-180 [writing-mode:vertical-rl] text-[9px] uppercase tracking-[0.3em] font-medium text-gray-400 dark:text-gray-500">
-          Full Stack Developer
+    <section
+      id="hero"
+      className="relative w-full min-h-screen pt-36 md:pt-44 pb-20 flex flex-col justify-between px-6 md:px-16 xl:px-24 select-none z-10"
+    >
+      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center">
+        
+        {/* TOP STATUS BADGE */}
+        <div className="flex flex-wrap items-center gap-3 mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/10 backdrop-blur-md">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#c5a880] animate-pulse" />
+            <span className="text-[10px] font-mono tracking-[0.25em] text-[#c5a880] uppercase">
+              WINTER '26 EDITION // PORTFOLIO VOL. IV
+            </span>
+          </div>
+
+          <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#c5a880]/10 border border-[#c5a880]/25 text-[#c5a880] text-[11px] font-mono">
+            <ShieldCheck size={12} />
+            <span>OPEN FOR ENTERPRISE ARCHITECTURE & POD LEAD</span>
+          </div>
         </div>
-        <div className="h-32 w-[0.5px] bg-gray-200 dark:bg-white/10"></div>
-        <div className="text-[9px] uppercase tracking-[0.3em] font-medium text-gray-400 dark:text-gray-500">
-          2024
+
+        {/* CINEMATIC EDITORIAL TITLE */}
+        <div className="mb-6">
+          <span className="text-xs sm:text-sm font-mono tracking-[0.4em] uppercase text-[#c5a880] block mb-2 font-medium">
+            COMMERCE & SYSTEMS ARCHITECTURE
+          </span>
+          <h1 className="font-serif text-6xl sm:text-8xl md:text-9xl xl:text-[9.5rem] font-bold text-white tracking-tight leading-[0.85] select-none">
+            The <span className="italic font-light text-[#c5a880]">RenAIssance</span>
+          </h1>
         </div>
+
+        {/* DROP CAP NARRATIVE & PROFILE */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start mb-12">
+          <div className="lg:col-span-7 flex flex-col gap-6">
+            <p className="text-base sm:text-xl font-tech text-gray-300 leading-relaxed max-w-2xl">
+              <span className="float-left text-5xl sm:text-6xl font-serif text-[#c5a880] leading-none pr-3 font-normal">
+                P
+              </span>
+              alanisamy M is an Engineering Team Lead and Full Stack Developer architecting high-throughput <strong className="text-white">Next.js</strong>, <strong className="text-white">Node.js</strong>, and <strong className="text-white">distributed data platforms</strong> (PostgreSQL row-level locking, ClickHouse, Redis). Leading engineering pods at Nutz Technovation with 99.9% uptime on Linux cloud infrastructure.
+            </p>
+
+            {/* ACTION BUTTONS */}
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <button
+                onClick={handleDownloadCV}
+                onMouseEnter={() => soundFX.playHover()}
+                className="flex items-center gap-2 px-7 py-3.5 bg-[#c5a880] hover:bg-white text-black font-tech font-bold text-xs uppercase tracking-widest rounded-full transition-all duration-300 shadow-[0_0_30px_rgba(197,168,128,0.25)] hover:scale-105"
+              >
+                <FileDown size={15} />
+                <span>Download Executive CV</span>
+              </button>
+
+              <a
+                href="#systems"
+                onClick={() => soundFX.playClick()}
+                onMouseEnter={() => soundFX.playHover()}
+                className="flex items-center gap-2 px-7 py-3.5 bg-white/[0.03] hover:bg-white/10 text-white border border-white/10 font-tech font-bold text-xs uppercase tracking-widest rounded-full transition-all backdrop-blur-md"
+              >
+                <Layers size={14} className="text-[#c5a880]" />
+                <span>Production Systems</span>
+              </a>
+
+              <a
+                href="#console"
+                onClick={() => soundFX.playClick()}
+                className="flex items-center gap-1.5 px-4 py-3.5 text-xs font-mono text-gray-400 hover:text-[#c5a880] transition-colors"
+              >
+                <Terminal size={14} />
+                <span>CLI Shell</span>
+              </a>
+            </div>
+          </div>
+
+          {/* TELEMETRY METRIC PILLARS */}
+          <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+            {metrics.map((stat, idx) => (
+              <div
+                key={idx}
+                className="bg-[#0e1014]/90 p-5 rounded-2xl border border-white/[0.08] backdrop-blur-xl shadow-xl flex flex-col justify-between group hover:border-[#c5a880]/40 transition-all duration-300"
+              >
+                <span className="text-[9px] font-mono tracking-widest text-gray-400 uppercase">
+                  {stat.label}
+                </span>
+                <span className="text-3xl sm:text-4xl font-serif font-bold text-[#f4f3ef] my-1 group-hover:text-[#c5a880] transition-colors">
+                  {stat.num}
+                </span>
+                <span className="text-[11px] font-tech text-gray-400 leading-tight">
+                  {stat.note}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
       </div>
 
-      {/* Main Content Layout */}
-      <motion.div 
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-        className="flex-1 relative z-10 flex flex-col justify-between px-6 md:px-16 lg:pl-44 pt-24 pb-16 h-full"
-      >
-        
-        {/* Top Section - Stats */}
-        <motion.div variants={itemVariants} className="flex gap-16 md:gap-20 items-start">
-          <div className="flex flex-col">
-            <h3 className="text-3xl md:text-5xl font-medium tracking-tight mb-2 text-black dark:text-white">+200</h3>
-            <p className="text-[10px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">
-              Project completed
-            </p>
-          </div>
-          <div className="flex flex-col">
-            <h3 className="text-3xl md:text-5xl font-medium tracking-tight mb-2 text-black dark:text-white">+50</h3>
-            <p className="text-[10px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">
-              Startup raised
-            </p>
-          </div>
-        </motion.div>
-
-        {/* Middle Section - Typography */}
-        <div className="flex-1 flex flex-col justify-center">
-          <div className="relative mb-6 md:mb-10">
-            <motion.h1 
-              variants={itemVariants}
-              className="text-[28vw] md:text-[20vw] lg:text-[16vw] font-normal leading-[0.7] tracking-[-0.03em] mb-10 pointer-events-none text-black dark:text-white"
-            >
-              Hello
-            </motion.h1>
-            <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-center gap-6 md:gap-10">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-[1px] bg-black/20 dark:bg-white/20"></div>
-                <p className="text-sm md:text-base font-medium tracking-tight text-gray-500 dark:text-gray-400 lowercase">
-                   — It's Palanisamy M a full stack developer
-                </p>
-              </div>
-              <button 
-                onClick={handleDownload}
-                className="text-[10px] font-bold tracking-[0.2em] text-gray-400 hover:text-black dark:hover:text-white transition-colors uppercase underline underline-offset-8"
-              >
-                Get CV
-              </button>
-            </motion.div>
-          </div>
+      {/* BOTTOM SCROLL INDICATOR */}
+      <div className="max-w-7xl mx-auto w-full flex items-center justify-between pt-8 border-t border-white/[0.08] text-xs font-mono text-gray-400">
+        <div className="flex items-center gap-2">
+          <Activity size={13} className="text-[#c5a880]" />
+          <span className="uppercase tracking-widest text-[11px]">
+            SALEM, TAMIL NADU, INDIA // READY FOR Q2/Q3 ENTERPRISE
+          </span>
         </div>
 
-        {/* Bottom Section - Interaction */}
-        <motion.div variants={itemVariants} className="flex items-center">
-          <a href="#about" className="group flex items-center gap-2 text-[10px] font-bold tracking-[0.2em] uppercase text-black dark:text-white hover:text-gray-500 transition-all duration-300">
-            Scroll down 
-            <motion.div
-              animate={{ y: [0, 6, 0] }}
-              transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
-            >
-              <ArrowDown size={14} />
-            </motion.div>
-          </a>
-        </motion.div>
-
-      </motion.div>
-
-      {/* Hero Image Section - Monochrome Portrait Style */}
-      <div className="absolute right-0 bottom-0 top-0 w-full md:w-[60%] lg:w-[50%] h-full z-0 flex items-end justify-end overflow-hidden pointer-events-none">
-        <motion.img 
-          initial={{ opacity: 0, x: 50, scale: 1.02 }}
-          animate={{ opacity: 1, x: 0, scale: 1 }}
-          transition={{ duration: 1.8, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-          src={palanisamyImg} 
-          alt="Palanisamy Portrait" 
-          className="h-[85%] md:h-[105%] w-full md:w-auto object-cover object-bottom grayscale contrast-[1.15] brightness-[1.02] dark:brightness-85 dark:contrast-125"
-        />
-        {/* Grayscale Fade for smooth blend */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#F9F9F9] dark:from-[#0d0d0d] via-transparent to-transparent md:hidden pointer-events-none" />
-        <div className="hidden md:block absolute inset-y-0 left-0 w-48 bg-gradient-to-r from-[#F9F9F9] dark:from-[#0d0d0d] to-transparent pointer-events-none opacity-90" />
+        <a
+          href="#architecture"
+          onClick={() => soundFX.playClick()}
+          className="flex items-center gap-2 hover:text-[#c5a880] transition-colors uppercase tracking-widest text-[11px]"
+        >
+          <span>Scroll to Architecture</span>
+          <ArrowDown size={13} className="animate-bounce text-[#c5a880]" />
+        </a>
       </div>
 
     </section>
-  )
-}
+  );
+};
 
-export default Hero
+export default Hero;

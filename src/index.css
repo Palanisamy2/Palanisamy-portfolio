@@ -4,63 +4,118 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+  
+  html.lenis, html.lenis body {
+    height: auto;
+  }
+  
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+  
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+  
+  .lenis.lenis-scrolling iframe {
+    pointer-events: none;
   }
   
   body {
-    @apply font-sans text-dark-800 bg-gradient-to-br from-slate-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 transition-colors duration-300;
+    @apply font-sans bg-[#f8fafc] text-slate-900 overflow-x-hidden antialiased;
+    background-color: #f8fafc;
+  }
+
+  ::selection {
+    background-color: #4f46e5;
+    color: #ffffff;
   }
 }
 
 @layer components {
-  .glass-effect {
-    @apply bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border border-white/20 dark:border-gray-700/20;
+  /* Liquid & Frosted Glass */
+  .glass-pill {
+    @apply bg-[#0c0d12]/70 backdrop-blur-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.6)];
   }
-  
-  .gradient-text {
-    @apply bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent;
+
+  .glass-card {
+    @apply bg-[#0d0e14]/80 dark:bg-[#0d0e14]/80 backdrop-blur-xl border border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.4)];
   }
-  
-  .btn-primary {
-    @apply bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white font-medium px-6 py-3 rounded-xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg;
+
+  .glass-card-hover {
+    @apply transition-all duration-500 hover:border-white/20 hover:shadow-[0_20px_60px_rgba(206,239,0,0.05)] hover:-translate-y-1;
   }
-  
-  .btn-secondary {
-    @apply bg-gradient-to-r from-secondary-500 to-secondary-600 hover:from-secondary-600 hover:to-secondary-700 text-white font-medium px-6 py-3 rounded-xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg;
+
+  .glass-input {
+    @apply bg-white/[0.03] border border-white/10 focus:border-[#ceef00] focus:ring-1 focus:ring-[#ceef00] rounded-xl px-4 py-3 text-white placeholder-gray-500 outline-none transition-all;
   }
-  
-  .card-hover {
-    @apply transition-all duration-300 hover:transform hover:scale-105 hover:shadow-xl;
+
+  /* Editorial Gradient Typography */
+  .text-glow-gold {
+    text-shadow: 0 0 40px rgba(229, 199, 107, 0.25);
   }
-  
-  .section-padding {
-    @apply px-4 sm:px-6 lg:px-8 py-16 lg:py-24;
+
+  .text-glow-lime {
+    text-shadow: 0 0 30px rgba(206, 239, 0, 0.3);
+  }
+
+  .text-glow-cyan {
+    text-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+  }
+
+  .editorial-title {
+    font-family: 'Syne', sans-serif;
+    letter-spacing: -0.04em;
+    line-height: 0.88;
+  }
+
+  /* Architectural Blueprint Line Utilities */
+  .blueprint-line-h {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12) 20%, rgba(255, 255, 255, 0.12) 80%, transparent);
+  }
+
+  .blueprint-line-v {
+    width: 1px;
+    background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.12) 20%, rgba(255, 255, 255, 0.12) 80%, transparent);
   }
 }
 
-/* Custom scrollbar */
+/* Custom Sleek Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-gray-100 dark:bg-gray-800;
+  background: #060709;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-primary-400 dark:bg-primary-600 rounded-full;
+  background: #252833;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-primary-500 dark:bg-primary-500;
+  background: #ceef00;
 }
 
-/* Smooth animations */
-* {
-  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+/* Shimmer Animation Keyframe */
+@keyframes shimmerKey {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
 }
 
-/* Dark mode transitions */
-.dark {
-  color-scheme: dark;
+.animate-shimmer-run {
+  animation: shimmerKey 2.5s infinite linear;
+}
+
+/* Smooth Canvas Background */
+canvas {
+  touch-action: none;
 }

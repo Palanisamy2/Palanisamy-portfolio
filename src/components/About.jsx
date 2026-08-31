@@ -1,123 +1,179 @@
-import React from 'react'
-import { motion } from 'framer-motion'
-import { useInView } from 'react-intersection-observer'
-import { Globe, ArrowUpRight, Sparkles, MoveRight } from 'lucide-react'
-import palanisamyImg from './assert/image/palanisamy-img.png'
+﻿import React from 'react';
+import { useInView } from 'react-intersection-observer';
+import { Users, Server, Database, Cpu, CheckCircle2, Shield, ArrowUpRight } from 'lucide-react';
+import palanisamyImg from './assert/image/palanisamy-img.png';
+import TiltCard from './TiltCard';
+import { soundFX } from '../utils/soundFX';
 
 const About = () => {
-  const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true })
+  const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true });
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { 
-      opacity: 1, 
-      transition: { staggerChildren: 0.15, delayChildren: 0.2 } 
-    }
-  }
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { 
-      opacity: 1, 
-      y: 0, 
-      transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } 
-    }
-  }
+  const corePillars = [
+    {
+      icon: Users,
+      title: "Pod Leadership & Velocity",
+      desc: "Leading full-stack engineering pods at Nutz Technovation. Spearheading sprint planning, architectural decisions, and PR code reviews resulting in a 25% improvement in deployment velocity.",
+    },
+    {
+      icon: Server,
+      title: "Linux DevOps & 99.9% Uptime",
+      desc: "Administering and configuring production Contabo Linux VPS hosting multi-tenant services. Implemented Nginx reverse proxies with SSL termination, PM2 process clustering, and automated health checks.",
+    },
+    {
+      icon: Database,
+      title: "Distributed Data Stores & Caching",
+      desc: "Formulating Redis caching strategies and optimized database indices (B-tree / GIN) across PostgreSQL & MySQL, reducing repetitive DB calls by 40% with sub-60ms average API response latency.",
+    },
+    {
+      icon: Cpu,
+      title: "Modular Clean Architecture",
+      desc: "Architecting modular full-stack solutions using Next.js (App Router / SSR) and Node/Express, enforcing clean code patterns, automated error handling, and robust type safety.",
+    },
+  ];
 
   return (
-    <section id="about" className="relative w-full bg-[#f6f6f6] dark:bg-[#0a0a0a] overflow-hidden py-24 md:py-32 font-sans transition-colors duration-500" ref={ref}>
-      <div className="max-w-[1400px] mx-auto px-6 md:px-16 lg:px-24 relative z-10">
+    <section
+      id="about"
+      ref={ref}
+      className="relative w-full py-28 md:py-36 overflow-hidden z-10 border-t border-white/[0.08] px-6 md:px-16 xl:px-24"
+    >
+      <div className="max-w-7xl mx-auto relative z-10">
         
-        <motion.div 
-          variants={containerVariants}
-          initial="hidden"
-          animate={inView ? "visible" : "hidden"}
-          className="grid grid-cols-1 lg:grid-cols-3 gap-16 lg:gap-24"
-        >
-          {/* Column 1 - Introduction */}
-          <motion.div variants={itemVariants} className="flex flex-col justify-between pt-4">
-            <div>
-              <h2 className="text-5xl md:text-6xl font-normal tracking-[-0.03em] mb-10 text-black dark:text-white">About Me</h2>
-              <p className="text-base md:text-[1.05rem] leading-relaxed text-gray-500 dark:text-gray-400 font-medium max-w-sm">
-                I specialize in turning complex problems into elegant solutions. 
-                My approach blends creativity with strategic thinking to deliver 
-                designs that not only look great but work seamlessly. 
-                Ready to start your next project?
-              </p>
+        {/* SECTION HEADER */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-20 gap-8">
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#c5a880]" />
+              <span className="text-xs font-mono font-bold tracking-[0.25em] text-[#c5a880] uppercase">
+                02 // ARCHITECTURAL PHILOSOPHY
+              </span>
             </div>
-            {/* Decorative Arrow (matches image) */}
-            <div className="hidden lg:block mt-16 ml-4 opacity-50 dark:opacity-20 translate-y-10">
-              <svg width="240" height="120" viewBox="0 0 240 120" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-400">
-                <path d="M10 110 C 100 110, 150 10, 230 15" strokeLinecap="round" strokeDasharray="4 4"/>
-                <path d="M220 5 L 235 15 L 225 30" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
-          </motion.div>
+            <h2 className="font-serif text-5xl sm:text-7xl lg:text-8xl font-bold text-white uppercase tracking-tight leading-[0.9]">
+              Engineering <br />
+              <span className="italic font-light text-[#c5a880]">Excellence</span>
+            </h2>
+          </div>
 
-          {/* Column 2 - Main Stats Card */}
-          <motion.div variants={itemVariants} className="flex justify-center">
-            <div className="bg-white dark:bg-[#111] rounded-[2.5rem] p-10 md:p-12 w-full max-w-[420px] shadow-[0_20px_60px_rgba(0,0,0,0.02)] dark:shadow-none flex flex-col items-center text-center space-y-10 border border-gray-100/50 dark:border-white/5">
-              <div className="w-16 h-16 rounded-full border border-gray-200 dark:border-white/10 flex items-center justify-center text-black dark:text-white">
-                <Globe size={28} strokeWidth={1.5} />
-              </div>
-              <div className="space-y-4">
-                <h3 className="text-6xl md:text-7xl font-normal tracking-tighter text-black dark:text-white">120%</h3>
-                <p className="text-xs md:text-sm font-medium text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-relaxed">
-                  Average increase in client <br/> engagement in the first 6 months
-                </p>
-              </div>
-              <div className="w-full aspect-[4/5] rounded-[1.5rem] overflow-hidden grayscale contrast-[1.1] shadow-2xl">
-                <img src={palanisamyImg} alt="Portrait" className="w-full h-full object-cover object-center" />
-              </div>
-            </div>
-          </motion.div>
+          <div className="max-w-md">
+            <p className="text-base font-tech text-gray-300 leading-relaxed">
+              <span className="float-left text-5xl font-serif text-[#c5a880] leading-none pr-3 font-normal">
+                W
+              </span>
+              ith 4+ years of dedicated engineering evolution — from creative design prototypes to leading enterprise engineering pods — I specialize in turning complex architectural challenges into resilient, sub-50ms digital platforms.
+            </p>
+          </div>
+        </div>
 
-          {/* Column 3 - Features & Image */}
-          <motion.div variants={itemVariants} className="flex flex-col justify-between space-y-16">
-            {/* Small Top Image with Link Action */}
-            <div className="relative group self-center lg:self-end">
-              <div className="w-48 h-48 rounded-[2rem] overflow-hidden grayscale contrast-[1.15] brightness-[1.05] dark:brightness-90 shadow-2xl transform rotate-3 transition-transform duration-500 group-hover:rotate-0">
-                <img src={palanisamyImg} alt="Thumbnail Portrait" className="w-full h-full object-cover" />
-              </div>
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <div className="w-12 h-12 bg-white dark:bg-[#111] rounded-full flex items-center justify-center shadow-xl cursor-pointer">
-                  <ArrowUpRight size={20} className="text-black dark:text-white" />
+        {/* BENTO ARCHITECTURE SHOWCASE */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          
+          {/* COLUMN 1: BIOMETRIC DOSSIER CARD */}
+          <div className="lg:col-span-5 flex flex-col">
+            <TiltCard className="h-full" tiltStrength={6}>
+              <div className="bg-[#0e1014]/90 rounded-3xl p-6 md:p-8 h-full flex flex-col justify-between border border-white/[0.12] backdrop-blur-2xl shadow-2xl relative overflow-hidden group">
+                
+                {/* Laser scan line on hover */}
+                <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#c5a880] to-transparent opacity-0 group-hover:opacity-100 group-hover:top-full transition-all duration-1000 ease-in-out pointer-events-none" />
+
+                {/* Card Titlebar */}
+                <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] text-[10px] font-mono text-gray-400">
+                  <span>BIO-DOSSIER // PALANISAMY M</span>
+                  <span className="text-[#c5a880] flex items-center gap-1.5 font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#c5a880] animate-ping" /> VERIFIED LEAD
+                  </span>
                 </div>
+
+                {/* Image Frame */}
+                <div className="relative my-6 aspect-[4/5] rounded-2xl overflow-hidden border border-white/[0.08] bg-black/60">
+                  <img
+                    src={palanisamyImg}
+                    alt="Palanisamy M"
+                    className="w-full h-full object-cover object-top grayscale contrast-125 brightness-95 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#08090b] via-transparent to-transparent opacity-85" />
+                  
+                  {/* Badge Overlay */}
+                  <div className="absolute bottom-4 left-4 right-4 p-3.5 rounded-xl bg-[#08090b]/85 backdrop-blur-md border border-white/10">
+                    <div className="flex justify-between items-center text-xs font-mono">
+                      <span className="text-white font-bold">Palanisamy M</span>
+                      <span className="text-[#c5a880]">Salem, India</span>
+                    </div>
+                    <span className="text-[10px] font-tech text-gray-400 block mt-0.5">
+                      Engineering Team Lead @ Nutz Technovation
+                    </span>
+                  </div>
+                </div>
+
+                {/* Engagement & Metric Footer */}
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/[0.08]">
+                  <div>
+                    <span className="text-3xl font-serif font-bold text-[#eae7e0]">+120%</span>
+                    <p className="text-[10px] font-tech text-gray-400 uppercase tracking-wider leading-tight mt-1">
+                      Avg Client Engagement Increase
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-3xl font-serif font-bold text-[#c5a880]">4+ Yrs</span>
+                    <p className="text-[10px] font-tech text-gray-400 uppercase tracking-wider leading-tight mt-1">
+                      Continuous Engineering Mastery
+                    </p>
+                  </div>
+                </div>
+
               </div>
+            </TiltCard>
+          </div>
+
+          {/* COLUMN 2: 4 PRODUCTION PILLARS */}
+          <div className="lg:col-span-7 flex flex-col justify-between gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 h-full">
+              {corePillars.map((pillar, idx) => (
+                <TiltCard key={idx} tiltStrength={5}>
+                  <div className="bg-[#0e1014]/90 p-6 md:p-8 rounded-3xl h-full flex flex-col justify-between border border-white/[0.08] hover:border-[#c5a880]/40 transition-all duration-300 group shadow-xl">
+                    <div>
+                      <div className="w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center text-[#c5a880] mb-6 group-hover:scale-110 group-hover:bg-[#c5a880]/15 transition-all duration-300">
+                        <pillar.icon size={20} />
+                      </div>
+                      <h3 className="text-xl font-serif font-bold text-white mb-2 group-hover:text-[#c5a880] transition-colors">
+                        {pillar.title}
+                      </h3>
+                      <p className="text-xs md:text-sm font-tech text-gray-400 leading-relaxed">
+                        {pillar.desc}
+                      </p>
+                    </div>
+
+                    <div className="mt-6 pt-4 border-t border-white/5 flex items-center gap-2 text-[10px] font-mono text-gray-500">
+                      <CheckCircle2 size={12} className="text-[#c5a880]" />
+                      <span>PRODUCTION VERIFIED</span>
+                    </div>
+                  </div>
+                </TiltCard>
+              ))}
             </div>
 
-            {/* Feature Points */}
-            <div className="space-y-12">
-              <div className="flex gap-6">
-                <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center flex-shrink-0 text-white dark:text-black">
-                  <Sparkles size={16} />
-                </div>
-                <p className="text-sm md:text-[0.95rem] leading-relaxed text-gray-600 dark:text-gray-300 font-medium">
-                  With 4+ years of dedicated learning and internship experience, 
-                  I specialize in creating intuitive, user-focused designs that 
-                  solve real-world problems and deliver seamless digital experiences.
-                </p>
+            {/* Architectural Summary Banner */}
+            <div className="bg-[#0e1014]/90 p-6 rounded-2xl border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-2.5 h-2.5 rounded-full bg-[#c5a880] shadow-[0_0_12px_#c5a880]" />
+                <span className="text-xs md:text-sm font-tech text-gray-300">
+                  Ready to architect or lead your next distributed platform?
+                </span>
               </div>
-              <div className="flex gap-6">
-                <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center flex-shrink-0 text-white dark:text-black">
-                  <Sparkles size={16} />
-                </div>
-                <p className="text-sm md:text-[0.95rem] leading-relaxed text-gray-600 dark:text-gray-300 font-medium">
-                  I thrive on working closely with clients, blending creativity with 
-                  strategy to bring their vision to life through thoughtful, 
-                  impactful development and design solutions.
-                </p>
-              </div>
+              <a
+                href="#contact"
+                onClick={() => soundFX.playClick()}
+                className="px-5 py-2 rounded-full bg-[#c5a880] hover:bg-white text-black font-tech font-bold text-xs uppercase tracking-wider transition-all self-start sm:self-auto whitespace-nowrap"
+              >
+                Initiate Inquiry
+              </a>
             </div>
-          </motion.div>
+          </div>
 
-        </motion.div>
+        </div>
+
       </div>
-
-      {/* Background Decorative Element */}
-      <div className="absolute top-0 right-0 w-[50%] h-full bg-[#fcfcfc] dark:bg-[#0b0b0b] z-0 -skew-x-12 translate-x-1/2 pointer-events-none" />
     </section>
-  )
-}
+  );
+};
 
-export default About
+export default About;

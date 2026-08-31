@@ -1,123 +1,143 @@
-import React from 'react'
-import { motion } from 'framer-motion'
-import { useInView } from 'react-intersection-observer'
-import { Code, Palette, Server, Smartphone, Globe, Zap, Cpu, Monitor } from 'lucide-react'
+﻿import React from 'react';
+import { useInView } from 'react-intersection-observer';
+import { Palette, Code, Server, Database, Shield, Users, CheckCircle2 } from 'lucide-react';
+import TiltCard from './TiltCard';
+import { soundFX } from '../utils/soundFX';
 
 const Services = () => {
-  const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true })
+  const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true });
 
   const services = [
     {
-      icon: Code,
-      title: "Product Design",
-      description: "This includes everything from initial concept development to final design execution."
-    },
-    {
       icon: Palette,
-      title: "UI/UX Design",
-      description: "Creating intuitive and visually engaging interfaces that enhance user experiences."
+      title: "Product Design & UI/UX Systems",
+      description: "Crafting modern, intuitive, and visually compelling design architectures in Figma and Adobe Suite. Focused on user ergonomics, responsive design, and design token consistency.",
+      deliverables: ["High-fidelity Figma prototypes", "Design system tokens & components", "User journey & usability research"],
     },
     {
-      icon: Monitor,
-      title: "User Research & Testing",
-      description: "User research and usability testing to gather insights and validate design decisions."
+      icon: Code,
+      title: "Next.js & Frontend Engineering",
+      description: "Developing blazing-fast web applications with Next.js (App Router / SSR) and React. Engineered for sub-second Largest Contentful Paint (LCP) and 60fps micro-animations.",
+      deliverables: ["Server-Side Rendered (SSR) apps", "Tailwind CSS & WebGL 3D visuals", "Core Web Vitals 95+ audits"],
     },
     {
       icon: Server,
-      title: "Design Consultation",
-      description: "Expert advice and strategic guidance to navigate complex design challenges."
+      title: "High-Throughput Backend & APIs",
+      description: "Architecting modular monolithic and microservices backend systems with Node.js and Express. Implemented JWT authentication, role-based access control (RBAC), and asynchronous processing.",
+      deliverables: ["RESTful API architecture", "Fine-grained RBAC authorization", "Idempotent transactional workflows"],
     },
     {
-      icon: Smartphone,
-      title: "Mobile Optimization",
-      description: "Crafting seamless mobile experiences that perform perfectly on every handheld device."
+      icon: Database,
+      title: "Distributed Database & Cache Tuning",
+      description: "Designing normalized database schemas and tuning queries across PostgreSQL, MySQL, ClickHouse, and Redis. Preventing race conditions via row-level locks and slashing read load by 40%.",
+      deliverables: ["PostgreSQL row-level locking", "Redis in-memory caching strategies", "GIN & B-tree index optimization (<60ms)"],
     },
     {
-      icon: Zap,
-      title: "Fast Prototyping",
-      description: "Rapidly iterating and building functional prototypes to test ideas and workflows."
-    }
-  ]
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { 
-      opacity: 1, 
-      transition: { staggerChildren: 0.15, delayChildren: 0.1 } 
-    }
-  }
-
-  const itemVariants = {
-    hidden: { y: 30, opacity: 0 },
-    visible: { y: 0, opacity: 1, transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] } }
-  }
+      icon: Shield,
+      title: "Linux DevOps & Cloud Hosting",
+      description: "Deploying and managing multi-tenant production services on Contabo Linux VPS. Configuring Nginx reverse proxies with SSL termination, PM2 process clustering, and automated health checks.",
+      deliverables: ["Contabo Ubuntu/Debian server setups", "Nginx load balancing, rate limiting & Gzip", "99.9% uptime SLA monitoring"],
+    },
+    {
+      icon: Users,
+      title: "Pod Leadership & Technical Delivery",
+      description: "Spearheading sprint planning, task prioritization, architectural guidelines, and PR code reviews. Demonstrated track record improving engineering pod delivery velocity by 25%.",
+      deliverables: ["Agile sprint facilitation & roadmapping", "Automated error handling & type safety", "Incident post-mortems & root cause analysis"],
+    },
+  ];
 
   return (
-    <section id="services" className="relative w-full bg-[#f6f6f6] dark:bg-[#0a0a0a] font-sans antialiased overflow-hidden py-24 md:py-32 transition-colors duration-500 border-b border-gray-100 dark:border-white/5" ref={ref}>
-      <div className="max-w-[1400px] w-full mx-auto px-6 md:px-16 lg:px-24 relative z-10">
+    <section
+      id="services"
+      ref={ref}
+      className="relative w-full py-28 md:py-36 overflow-hidden z-10 border-t border-white/[0.08] px-6 md:px-16 xl:px-24"
+    >
+      <div className="max-w-7xl mx-auto relative z-10">
         
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate={inView ? "visible" : "hidden"}
-        >
-          {/* Header Section - Matches provided image */}
-          <div className="flex flex-col items-center text-center mb-20 md:mb-28">
-            <motion.div variants={itemVariants} className="flex items-center gap-2 mb-8 bg-white dark:bg-white/5 px-4 py-2 rounded-full border border-gray-100 dark:border-white/5 shadow-sm">
-              <div className="w-1.5 h-1.5 rounded-full bg-black dark:bg-white" />
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">Services</span>
-            </motion.div>
-            
-            <motion.h2 variants={itemVariants} className="text-5xl md:text-7xl font-normal tracking-[-0.03em] text-black dark:text-white leading-[1.1] mb-8 max-w-4xl mx-auto">
-              Design Services Tailored to Your Needs
-            </motion.h2>
-
-            <motion.p variants={itemVariants} className="text-base md:text-lg leading-relaxed text-gray-400 dark:text-gray-500 max-w-2xl font-medium">
-              Explore a range of tailored UI/UX and product design services designed to meet your 
-              unique needs and goals. From initial research and strategy to wireframing and prototyping.
-            </motion.p>
+        {/* HEADER */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-20 gap-8">
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#c5a880]" />
+              <span className="text-xs font-mono font-bold tracking-[0.25em] text-[#c5a880] uppercase">
+                05 // CAPABILITIES & OFFERINGS
+              </span>
+            </div>
+            <h2 className="font-serif text-5xl sm:text-7xl lg:text-8xl font-bold text-white uppercase tracking-tight leading-[0.9]">
+              Tailored <br />
+              <span className="italic font-light text-[#c5a880]">Solutions</span>
+            </h2>
           </div>
 
-          {/* Services Grid - Exact Card Style from Image */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
-            {services.map((service, index) => (
-              <motion.div
-                key={index}
-                variants={itemVariants}
-                whileHover={{ y: -10 }}
-                className="bg-white dark:bg-[#111] p-10 md:p-12 pt-14 rounded-[2.5rem] shadow-[0_20px_60px_rgba(0,0,0,0.02)] transition-shadow hover:shadow-[0_40px_80px_rgba(0,0,0,0.05)] flex flex-col items-start border border-gray-100/50 dark:border-white/5 group"
-              >
-                {/* Circular Icon - Black in Image */}
-                <div className="w-16 h-16 rounded-full bg-black dark:bg-white flex items-center justify-center text-white dark:text-black mb-10 transform group-hover:scale-110 transition-transform duration-500">
-                  <service.icon size={26} strokeWidth={1.5} />
+          <p className="max-w-md text-base font-tech text-gray-300 leading-relaxed">
+            <span className="float-left text-5xl font-serif text-[#c5a880] leading-none pr-3 font-normal">
+              F
+            </span>
+            rom zero-to-one product design prototypes to enterprise distributed platforms with 99.9% uptime SLAs, I deliver end-to-end engineering excellence for startups and scale-ups.
+          </p>
+        </div>
+
+        {/* 6-CARD GRID */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {services.map((svc, idx) => (
+            <TiltCard key={idx} tiltStrength={5}>
+              <div className="bg-[#0e1014]/90 rounded-3xl p-8 md:p-10 h-full flex flex-col justify-between border border-white/[0.08] hover:border-[#c5a880]/40 transition-all duration-500 shadow-xl group">
+                
+                <div>
+                  <div className="w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center text-[#c5a880] mb-8 group-hover:scale-110 group-hover:bg-[#c5a880]/15 transition-all duration-300">
+                    <svc.icon size={22} strokeWidth={1.5} />
+                  </div>
+
+                  <h3 className="text-2xl font-serif font-bold text-white mb-3 group-hover:text-[#c5a880] transition-colors">
+                    {svc.title}
+                  </h3>
+
+                  <p className="text-xs md:text-sm font-tech text-gray-400 leading-relaxed mb-6">
+                    {svc.description}
+                  </p>
                 </div>
 
-                <h3 className="text-2xl md:text-3xl font-normal mb-5 text-black dark:text-white tracking-tight">
-                  {service.title}
-                </h3>
-                
-                <p className="text-sm md:text-[1.05rem] leading-relaxed text-gray-500 dark:text-gray-400 font-medium">
-                  {service.description}
-                </p>
-              </motion.div>
-            ))}
+                {/* Deliverables Checklist */}
+                <div className="pt-6 border-t border-white/5 space-y-2.5">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-gray-500 block mb-2">
+                    CORE DELIVERABLES:
+                  </span>
+                  {svc.deliverables.map((del, dIdx) => (
+                    <div key={dIdx} className="flex items-start gap-2 text-xs font-tech text-gray-300">
+                      <CheckCircle2 size={13} className="text-[#c5a880] mt-0.5 flex-shrink-0" />
+                      <span>{del}</span>
+                    </div>
+                  ))}
+                </div>
+
+              </div>
+            </TiltCard>
+          ))}
+        </div>
+
+        {/* BOTTOM ACTION BANNER */}
+        <div className="mt-16 bg-[#0e1014]/90 p-8 rounded-3xl border border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left shadow-2xl">
+          <div>
+            <h4 className="text-2xl font-serif font-bold text-white mb-1">
+              Have an enterprise architecture challenge or pod requirement?
+            </h4>
+            <p className="text-xs font-tech text-gray-400">
+              Direct consultation for full-stack builds, Next.js architecture, and database query tuning.
+            </p>
           </div>
 
-          {/* Minimalist CTA Footer */}
-          <motion.div variants={itemVariants} className="mt-24 md:mt-32 flex flex-col items-center">
-             <div className="h-[1px] w-24 bg-gray-200 dark:bg-white/10 mb-10" />
-             <p className="text-xs font-bold uppercase tracking-[0.3em] text-gray-400 dark:text-gray-500">
-               Ready to collaborate?
-             </p>
-             <a href="#contact" className="mt-4 text-sm font-bold text-black dark:text-white underline underline-offset-8 decoration-gray-200 dark:decoration-white/10 hover:decoration-black dark:hover:decoration-white transition-all uppercase tracking-widest">
-                Contact Now
-             </a>
-          </motion.div>
+          <a
+            href="#contact"
+            onClick={() => soundFX.playClick()}
+            className="px-6 py-3 bg-[#c5a880] hover:bg-white text-black font-tech font-bold text-xs uppercase tracking-widest rounded-full transition-all duration-300 shadow-md whitespace-nowrap"
+          >
+            Start Project Discussion
+          </a>
+        </div>
 
-        </motion.div>
       </div>
     </section>
-  )
-}
+  );
+};
 
-export default Services
+export default Services;
