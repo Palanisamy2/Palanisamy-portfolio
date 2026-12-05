@@ -1,75 +1,74 @@
-import React from 'react';
-import { ThemeProvider } from './contexts/ThemeContext';
-import { SmoothScrollProvider } from './contexts/SmoothScroll';
-import DynamicBackgroundStage from './Components/DynamicBackgroundStage';
-import ScrollConnectorThread from './Components/ScrollConnectorThread';
-import SectionConnector from './Components/SectionConnector';
-import CustomCursor from './Components/CustomCursor';
-import HeroAboutUnified from './Components/HeroAboutUnified';
-import ExperienceLight from './Components/ExperienceLight';
-import ProjectsLight from './Components/ProjectsLight';
-import EducationLight from './Components/EducationLight';
-import SkillsLight from './Components/SkillsLight';
-import ContactLight from './Components/ContactLight';
-import FooterLight from './Components/FooterLight';
+import React, { useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import Navbar from './Components/Navbar';
+import PullCord from './Components/PullCord';
+import HeroSection from './Components/HeroSection';
+import DoorsSection from './Components/DoorsSection';
+import DoorDetailView from './Components/DoorDetailView';
+import MyStorySection from './Components/MyStorySection';
+import ContactFooter from './Components/ContactFooter';
+import { DOORS } from './data/portfolioData';
 
 function App() {
+  const [activeDoorId, setActiveDoorId] = useState(null);
+  const [theme, setTheme] = useState('light');
+
+  const activeDoor = DOORS.find((d) => d.id === activeDoorId) || null;
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
+
+  const handleOpenDoor = (doorId) => {
+    setActiveDoorId(doorId);
+    if (doorId) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleBackToDoors = () => {
+    setActiveDoorId(null);
+    setTimeout(() => {
+      const el = document.getElementById('doors');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  };
+
   return (
-    <ThemeProvider>
-      <SmoothScrollProvider>
-        <div className="relative min-h-screen text-slate-900 selection:bg-indigo-600 selection:text-white overflow-x-hidden font-sans">
-          
-          {/* Ambient Background Glow */}
-          <DynamicBackgroundStage />
+    <div
+      className={`min-h-screen font-sans antialiased transition-colors duration-500 ${
+        theme === 'dark'
+          ? 'bg-[#16181c] text-white'
+          : 'bg-[#f3f3f1] text-[#141416]'
+      }`}
+    >
+      <Navbar
+        activeDoorId={activeDoorId}
+        onSelectDoor={handleOpenDoor}
+        theme={theme}
+      />
 
-          {/* Continuous Luminous Chapter Rail & Progress Thread */}
-          <ScrollConnectorThread />
+      {/* Global Hanging Rope Theme Switcher on Top-Right */}
+      <PullCord theme={theme} onToggleTheme={toggleTheme} />
 
-          {/* Liquid Magnetic Cursor */}
-          <CustomCursor />
-
-          {/* Main Storytelling Sections */}
-          <main className="relative z-10">
-            {/* 01 & 02 // HERO LANDING & ABOUT WITH SMOOTH SCROLL FLIPPING CARD */}
-            <HeroAboutUnified />
-
-            {/* Connecting Bridge: About ──▶ Experience */}
-            <SectionConnector from="02 ABOUT" to="03 EXPERIENCE" />
-
-            {/* 03 // Work Experience (Palanisamy in Navy Suit & Executive Briefcase) */}
-            <ExperienceLight />
-
-            {/* Connecting Bridge: Experience ──▶ Projects */}
-            <SectionConnector from="03 EXPERIENCE" to="04 PROJECTS" />
-
-            {/* 04 // Flagship Projects (Palanisamy Typing Code on Laptop at Workspace Desk) */}
-            <ProjectsLight />
-
-            {/* Connecting Bridge: Projects ──▶ Education */}
-            <SectionConnector from="04 PROJECTS" to="05 EDUCATION" />
-
-            {/* 05 // Education & Credentials (Palanisamy Reading & Turning Open Book) */}
-            <EducationLight />
-
-            {/* Connecting Bridge: Education ──▶ Arsenal */}
-            <SectionConnector from="05 EDUCATION" to="06 ARSENAL" />
-
-            {/* 06 // Distributed Technical Arsenal */}
-            <SkillsLight />
-
-            {/* Connecting Bridge: Arsenal ──▶ Contact */}
-            <SectionConnector from="06 ARSENAL" to="07 CONTACT" />
-
-            {/* 07 // Direct Dispatch (Palanisamy with Smartphone Ready to Connect) */}
-            <ContactLight />
+      <AnimatePresence mode="wait">
+        {activeDoor ? (
+          <DoorDetailView
+            key={activeDoor.id}
+            door={activeDoor}
+            onBack={handleBackToDoors}
+          />
+        ) : (
+          <main key="landing-main">
+            <HeroSection theme={theme} />
+            <DoorsSection onSelectDoor={handleOpenDoor} />
+            <MyStorySection />
           </main>
+        )}
+      </AnimatePresence>
 
-          {/* Modern Footer */}
-          <FooterLight />
-
-        </div>
-      </SmoothScrollProvider>
-    </ThemeProvider>
+      <ContactFooter onSelectDoor={handleOpenDoor} />
+    </div>
   );
 }
 
