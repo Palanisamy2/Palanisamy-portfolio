@@ -9,7 +9,26 @@ export const RESUME_DATA = {
   linkedin: "https://linkedin.com/in/palanisamy-m",
   github: "https://github.com/palanisamy-m",
   summary:
-    "Full Stack Developer with production experience building and maintaining enterprise web platforms using React.js, Next.js, Node.js, and Express.js across PostgreSQL and MySQL. Leading a full-stack engineering pod while handling Linux VPS administration, Redis caching, database optimization, and Docker CI/CD pipelines.",
+    "Full Stack Developer with experience building and maintaining web applications and enterprise platforms using React.js, Next.js, Node.js, and Express.js, with production experience across PostgreSQL and MySQL. Currently leading a small engineering pod, coordinating sprint planning and code reviews while handling Linux server administration, database optimization, and legacy data migrations using Docker.",
+  experience: {
+    heading: "PROFESSIONAL EXPERIENCE",
+    role: "Full Stack Developer & Engineering Team Lead",
+    period: "Feb 2025 – Present",
+    company: "Nutz Technovation Private Limited",
+    location: "Erode, India",
+    portrait: "/images/palanisamy-portrait.jpg",
+    bullets: [
+      "Lead a small full-stack engineering pod, coordinating sprint planning and task prioritization by actively collaborating with stakeholders to understand requirements and translate business needs into technical tasks.",
+      "Architect and develop scalable backend services using Node.js and Express.js, implementing robust middleware, request validation, and centralized error handling to power high-traffic MERN stack applications.",
+      "Administer Linux production servers (Contabo VPS) hosting multiple multi-tenant services; configured Nginx reverse proxies with SSL termination and PM2 process clustering, supporting 99.9% application uptime.",
+      "Implemented Redis caching strategies and optimized database indices (B-tree / GIN) across PostgreSQL and MySQL, reducing repetitive DB calls by 40% and cutting average API response latency under 60ms.",
+      "Debug production issues, including database deadlocks and server memory spikes, through log analysis and server resource monitoring.",
+      "Leverage AI-assisted coding tools and spec-based programming to accelerate the development of robust RESTful APIs and frontend components within a MERN stack environment.",
+      "Engineered highly available RESTful APIs using Express.js and Node.js, leveraging asynchronous processing and custom middleware to ensure secure, performant, and maintainable data exchange across enterprise modules.",
+      "Analyze production feedback, bug reports, and user requirements to refine feature enhancements, ensuring delivered functionality aligns with business goals and user expectations.",
+      "Leverage Node.js event-driven architecture to build high-concurrency backend services that integrate seamlessly with frontend React.js components, ensuring optimal performance for transaction-heavy enterprise platforms.",
+    ],
+  },
   skills: [
     {
       category: "Frontend & Web",

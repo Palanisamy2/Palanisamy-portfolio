@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import DeskScene, { SectionKey, BookViewMode } from "@/components/DeskScene";
+import DeskScene, {
+  SectionKey,
+  BookViewMode,
+  CameraMode,
+  InspectTargetId,
+} from "@/components/DeskScene";
+import { INSPECT_TARGETS, INSPECT_TARGET_LIST } from "@/components/scene/inspectTargets";
 import { RESUME_DATA } from "@/data/resume";
 import {
   Phone,
@@ -15,13 +21,28 @@ import {
   Copy,
   Check,
   Sparkles,
+  RotateCcw,
+  Compass,
+  Gamepad2,
+  Box,
+  X,
+  Maximize2,
 } from "lucide-react";
 
-const SECTIONS: SectionKey[] = ["home", "about", "skills", "education", "projects", "contact"];
+const SECTIONS: SectionKey[] = [
+  "home",
+  "about",
+  "experience",
+  "skills",
+  "education",
+  "projects",
+  "contact",
+];
 
 const SECTION_LABELS: Record<SectionKey, string> = {
   home: "Studio",
   about: "About",
+  experience: "Experience",
   skills: "Stack",
   education: "Education",
   projects: "Projects",
@@ -32,12 +53,46 @@ export default function PortfolioPage() {
   const [section, setSection] = useState<SectionKey>("home");
   const [activeIndex, setActiveIndex] = useState(0);
   const [bookViewMode, setBookViewMode] = useState<BookViewMode>("open");
+  const [cameraMode, setCameraMode] = useState<CameraMode>("free");
+  const [inspectTarget, setInspectTarget] = useState<InspectTargetId | null>(null);
+  const [flyTrigger, setFlyTrigger] = useState(0);
+  const [showSectionOverlay, setShowSectionOverlay] = useState(true);
+  const [showExperienceModal, setShowExperienceModal] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
   const [copiedField, setCopiedField] = useState<"phone" | "email" | null>(null);
+
   const scrollProgressRef = useRef(0);
+  const cameraModeRef = useRef<CameraMode>(cameraMode);
+
+  useEffect(() => {
+    cameraModeRef.current = cameraMode;
+    const lockScroll = cameraMode !== "tour";
+    document.documentElement.style.overflow = lockScroll ? "hidden" : "";
+    document.body.style.overflow = lockScroll ? "hidden" : "";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowExperienceModal(false);
+        if (cameraModeRef.current === "inspect") {
+          setCameraMode("free");
+          setInspectTarget(null);
+        } else if (cameraModeRef.current === "free") {
+          setShowSectionOverlay(false);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
+    };
+  }, [cameraMode]);
 
   useEffect(() => {
     const handleScroll = () => {
+      if (cameraModeRef.current !== "tour") return;
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (maxScroll <= 0) return;
       const rawProgress = Math.min(
@@ -60,11 +115,62 @@ export default function PortfolioPage() {
     };
   }, []);
 
-  const scrollToSection = useCallback((idx: number) => {
-    const clamped = Math.min(SECTIONS.length - 1, Math.max(0, idx));
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    const targetY = (clamped / (SECTIONS.length - 1)) * maxScroll;
-    window.scrollTo({ top: targetY, behavior: "smooth" });
+  const navigateToSection = useCallback(
+    (idx: number) => {
+      const clamped = Math.min(SECTIONS.length - 1, Math.max(0, idx));
+      scrollProgressRef.current = clamped;
+      setActiveIndex(clamped);
+      setSection(SECTIONS[clamped]);
+      setShowSectionOverlay(true);
+      if (SECTIONS[clamped] !== "experience") {
+        setShowExperienceModal(false);
+      }
+
+      if (cameraModeRef.current === "tour") {
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const targetY = (clamped / (SECTIONS.length - 1)) * maxScroll;
+        window.scrollTo({ top: targetY, behavior: "smooth" });
+      } else {
+        setInspectTarget(null);
+        setCameraMode("free");
+        setFlyTrigger((n) => n + 1);
+      }
+    },
+    []
+  );
+
+  const handleInspectTarget = useCallback((id: InspectTargetId) => {
+    setInspectTarget(id);
+    setCameraMode("inspect");
+    setShowSectionOverlay(false);
+  }, []);
+
+  const handleExitInspect = useCallback(() => {
+    setInspectTarget(null);
+    setCameraMode("free");
+  }, []);
+
+  const handleUserInteract = useCallback(() => {
+    setShowSectionOverlay((prev) => (prev ? false : prev));
+  }, []);
+
+  const switchToTourMode = useCallback(() => {
+    setInspectTarget(null);
+    setCameraMode("tour");
+    setShowSectionOverlay(true);
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+
+    requestAnimationFrame(() => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const targetY = (activeIndex / (SECTIONS.length - 1)) * maxScroll;
+      window.scrollTo({ top: targetY, behavior: "auto" });
+    });
+  }, [activeIndex]);
+
+  const switchToFreeMode = useCallback(() => {
+    setInspectTarget(null);
+    setCameraMode("free");
   }, []);
 
   const handleCopy = (field: "phone" | "email", value: string) => {
@@ -73,6 +179,16 @@ export default function PortfolioPage() {
       setCopiedField(field);
       setTimeout(() => setCopiedField(null), 1800);
     }
+  };
+
+  const getSectionLayoutClass = (idx: number, baseClass: string) => {
+    if (cameraMode === "tour") {
+      return `h-screen ${baseClass}`;
+    }
+    const isVisible = showSectionOverlay && activeIndex === idx;
+    return `fixed inset-0 ${baseClass} transition-opacity duration-300 ${
+      isVisible ? "opacity-100" : "opacity-0 pointer-events-none [&_*]:!pointer-events-none"
+    }`;
   };
 
   return (
@@ -94,6 +210,12 @@ export default function PortfolioPage() {
         section={section}
         scrollProgressRef={scrollProgressRef}
         bookViewMode={bookViewMode}
+        cameraMode={cameraMode}
+        inspectTarget={inspectTarget}
+        flyTrigger={flyTrigger}
+        onInspectTarget={handleInspectTarget}
+        onExitInspect={handleExitInspect}
+        onUserInteract={handleUserInteract}
         onReady={() => setSceneReady(true)}
       />
 
@@ -101,18 +223,21 @@ export default function PortfolioPage() {
       <header className="fixed top-5 inset-x-0 z-30 flex justify-center px-4 pointer-events-none">
         <nav className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-full bg-slate-950/75 backdrop-blur-2xl border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.55)]">
           <button
-            onClick={() => scrollToSection(0)}
+            onClick={() => navigateToSection(0)}
             className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-xs font-bold tracking-tight mr-1 hover:bg-amber-400/25 transition cursor-pointer"
             title="Back to Studio Home"
           >
             PM
           </button>
           {SECTIONS.map((item, idx) => {
-            const isActive = section === item;
+            const isActive =
+              cameraMode === "tour"
+                ? section === item
+                : cameraMode === "free" && showSectionOverlay && section === item;
             return (
               <button
                 key={item}
-                onClick={() => scrollToSection(idx)}
+                onClick={() => navigateToSection(idx)}
                 aria-current={isActive ? "page" : undefined}
                 className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs uppercase tracking-wider transition-all duration-300 cursor-pointer ${
                   isActive
@@ -127,14 +252,157 @@ export default function PortfolioPage() {
         </nav>
       </header>
 
-      {/* Right-Side Minimal Vertical Progress Rail */}
-      <aside className="fixed right-5 top-1/2 -translate-y-1/2 z-20 hidden lg:flex flex-col items-end gap-3 pointer-events-auto">
+      {/* Bottom-Right Game Controls & 360° Object Inspector HUD */}
+      <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-30 flex flex-col items-end gap-2 max-w-[calc(100vw-2rem)] pointer-events-none">
+        {cameraMode !== "tour" && (
+          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-xl border border-white/10 text-[11px] font-mono text-slate-300 shadow-lg">
+            {cameraMode === "inspect" && inspectTarget ? (
+              <>
+                <span className="text-amber-400 font-semibold">
+                  360° Inspect: {INSPECT_TARGETS[inspectTarget].label}
+                </span>
+                <span className="text-slate-600">·</span>
+                <span>Drag: Spin 360°</span>
+                <span className="text-slate-600">·</span>
+                <span>Scroll: Zoom</span>
+                <span className="text-slate-600">·</span>
+                <span>WASD / Esc: Exit</span>
+              </>
+            ) : (
+              <>
+                <span>Drag: 360° Rotate</span>
+                <span className="text-slate-600">·</span>
+                <span>Right-drag: Move</span>
+                <span className="text-slate-600">·</span>
+                <span>Scroll: Zoom</span>
+                <span className="text-slate-600">·</span>
+                <span>WASD / Q / E: Fly</span>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Quick 360° Object Inspect Selector */}
+        {cameraMode !== "tour" && (
+          <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-full bg-slate-950/80 backdrop-blur-xl border border-white/10 shadow-xl overflow-x-auto max-w-full">
+            <span className="hidden sm:inline-flex items-center gap-1 pl-2.5 pr-1 text-[10px] font-mono uppercase tracking-wider text-slate-400 shrink-0">
+              <Box className="w-3 h-3 text-amber-400" />
+              <span>360°</span>
+            </span>
+            {INSPECT_TARGET_LIST.map((item) => {
+              const active = cameraMode === "inspect" && inspectTarget === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => (active ? handleExitInspect() : handleInspectTarget(item.id))}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition shrink-0 cursor-pointer ${
+                    active
+                      ? "bg-amber-400 text-slate-950 font-bold shadow-sm"
+                      : "text-slate-300 hover:text-white hover:bg-white/10"
+                  }`}
+                  title={`Inspect ${item.label} in 360°`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Book Front/Open/Back Toggle When Inspecting Book 360° */}
+        {cameraMode === "inspect" && inspectTarget === "book" && (
+          <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-full bg-slate-950/85 backdrop-blur-xl border border-amber-400/30 shadow-xl">
+            {(
+              [
+                { id: "front", label: "Front Cover" },
+                { id: "open", label: "Open Spread" },
+                { id: "back", label: "Back Cover" },
+              ] as const
+            ).map((mode) => (
+              <button
+                key={mode.id}
+                onClick={() => setBookViewMode(mode.id)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${
+                  bookViewMode === mode.id
+                    ? "bg-amber-400 text-slate-950 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-white/10"
+                }`}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Primary Mode / Reset Controls */}
+        <div className="pointer-events-auto flex items-center gap-2">
+          {cameraMode === "inspect" && (
+            <>
+              <button
+                onClick={() => inspectTarget && handleInspectTarget(inspectTarget)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/85 hover:bg-slate-900 backdrop-blur-xl border border-white/15 text-slate-200 text-xs font-semibold shadow-xl transition cursor-pointer"
+                title="Re-center on inspected object"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
+                <span>Re-center</span>
+              </button>
+              <button
+                onClick={handleExitInspect}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shadow-xl shadow-amber-400/25 transition cursor-pointer"
+                title="Exit 360° object inspect back to Free Roam (Esc)"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Exit 360°</span>
+              </button>
+            </>
+          )}
+
+          {cameraMode === "free" && (
+            <>
+              <button
+                onClick={() => navigateToSection(activeIndex)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/85 hover:bg-slate-900 backdrop-blur-xl border border-white/15 text-slate-200 text-xs font-semibold shadow-xl transition cursor-pointer"
+                title="Reset camera to current section view"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
+                <span>Reset View</span>
+              </button>
+              <button
+                onClick={switchToTourMode}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-950/85 hover:bg-slate-900 backdrop-blur-xl border border-white/15 text-slate-200 text-xs font-semibold shadow-xl transition cursor-pointer"
+                title="Switch to scroll-guided portfolio tour"
+              >
+                <Compass className="w-3.5 h-3.5 text-amber-400" />
+                <span>Scroll Tour</span>
+              </button>
+            </>
+          )}
+
+          {cameraMode === "tour" && (
+            <button
+              onClick={switchToFreeMode}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shadow-xl shadow-amber-400/25 transition cursor-pointer"
+              title="Move freely around the room & inspect objects in 360°"
+            >
+              <Gamepad2 className="w-4 h-4" />
+              <span>Free 360° Roam</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Right-Side Minimal Vertical Progress Rail (Tour Mode) */}
+      <aside
+        className={`fixed right-5 top-1/2 -translate-y-1/2 z-20 hidden lg:flex flex-col items-end gap-3 transition-opacity duration-300 ${
+          cameraMode === "tour" ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+      >
         {SECTIONS.map((item, idx) => {
           const isActive = activeIndex === idx;
           return (
             <button
               key={item}
-              onClick={() => scrollToSection(idx)}
+              onClick={() => navigateToSection(idx)}
               className="group flex items-center gap-2.5 cursor-pointer py-0.5"
               title={SECTION_LABELS[item]}
             >
@@ -159,10 +427,15 @@ export default function PortfolioPage() {
         })}
       </aside>
 
-      {/* Scrollable Sections Driving Continuous 3D Choreography */}
-      <div className="relative z-10 pointer-events-none">
+      {/* Portfolio Sections (Scrollable in Tour Mode, Fixed Overlay in Free Mode) */}
+      <div className={cameraMode === "tour" ? "relative z-10 pointer-events-none" : "fixed inset-0 z-10 pointer-events-none"}>
         {/* 1. HOME */}
-        <section className="h-screen flex flex-col justify-end pb-12 md:pb-16 px-6 md:px-16 lg:px-24 bg-gradient-to-t from-[#07090f]/80 via-transparent to-transparent">
+        <section
+          className={getSectionLayoutClass(
+            0,
+            "flex flex-col justify-end pb-12 md:pb-16 px-6 md:px-16 lg:px-24 bg-gradient-to-t from-[#07090f]/80 via-transparent to-transparent"
+          )}
+        >
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-amber-400/25 text-amber-300 text-xs font-mono tracking-wider mb-4">
               <Sparkles className="w-3.5 h-3.5" />
@@ -176,14 +449,14 @@ export default function PortfolioPage() {
             </p>
             <div className="flex flex-wrap items-center gap-4 mt-7 pointer-events-auto">
               <button
-                onClick={() => scrollToSection(1)}
+                onClick={() => navigateToSection(1)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold uppercase tracking-wider shadow-lg shadow-amber-400/20 transition cursor-pointer"
               >
                 <span>Meet Palanisamy</span>
                 <ArrowDown className="w-3.5 h-3.5" />
               </button>
               <button
-                onClick={() => scrollToSection(4)}
+                onClick={() => navigateToSection(5)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-900/80 hover:bg-slate-800/90 backdrop-blur-md border border-white/15 text-slate-200 text-xs font-semibold uppercase tracking-wider transition cursor-pointer"
               >
                 <span>View Case Studies</span>
@@ -192,14 +465,14 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* 2. ABOUT (Camera orbits to front portrait; Palanisamy & chair swivel cleanly) */}
-        <section className="h-screen flex items-center justify-start px-6 md:px-16 lg:px-24">
+        {/* 2. ABOUT */}
+        <section className={getSectionLayoutClass(1, "flex items-center justify-start px-6 md:px-16 lg:px-24")}>
           <div
-            className={`max-w-md w-full p-7 md:p-8 rounded-2xl bg-slate-950/78 backdrop-blur-2xl border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-500 ${
+            className={`max-w-lg w-full p-7 md:p-8 rounded-2xl bg-slate-950/82 backdrop-blur-2xl border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-500 ${
               section === "about" ? "opacity-100 translate-y-0" : "opacity-60 translate-y-2"
             }`}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] uppercase tracking-[0.2em] text-amber-400 font-semibold">
                 About Me
               </span>
@@ -207,7 +480,12 @@ export default function PortfolioPage() {
                 {RESUME_DATA.period}
               </span>
             </div>
-            <h2 className="text-2xl font-bold text-white mt-2">{RESUME_DATA.company}</h2>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-2">
+              {RESUME_DATA.name}
+            </h2>
+            <p className="text-xs font-mono text-amber-300/90 mt-1">
+              {RESUME_DATA.role} · {RESUME_DATA.company}
+            </p>
             <p className="text-sm text-slate-300 leading-relaxed mt-4">{RESUME_DATA.summary}</p>
 
             <div className="grid grid-cols-3 gap-2.5 mt-6 pt-5 border-t border-white/10">
@@ -227,21 +505,29 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* 3. SKILLS (Over-shoulder workstation zoom) */}
-        <section className="h-screen flex items-end justify-center pb-3 px-4">
-          <div className="pointer-events-auto flex items-center gap-3 px-4 py-2 rounded-full bg-slate-950/80 backdrop-blur-xl border border-white/10 shadow-xl text-xs text-slate-300">
+        {/* 3. EXPERIENCE (Displayed live on 34" Curved Ultrawide Monitor + Portrait on Right) */}
+        <section className={getSectionLayoutClass(2, "flex items-end justify-center pb-3 px-4")}>
+          <div className="pointer-events-auto flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-950/85 backdrop-blur-xl border border-white/15 shadow-2xl text-xs text-slate-300">
             <button
-              onClick={() => scrollToSection(1)}
+              onClick={() => navigateToSection(1)}
               className="p-1 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
               aria-label="Previous section"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <span className="font-mono text-[11px] sm:text-xs">
-              <span className="text-amber-400 font-semibold">03 / Stack</span> — Technical Matrix on Display
+              <span className="text-amber-400 font-semibold">03 / Experience</span> — Shown on 34&quot; Monitor
             </span>
             <button
-              onClick={() => scrollToSection(3)}
+              onClick={() => setShowExperienceModal(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-300 text-[11px] font-semibold transition cursor-pointer"
+              title="Open full-screen readable view"
+            >
+              <Maximize2 className="w-3 h-3" />
+              <span>Expand</span>
+            </button>
+            <button
+              onClick={() => navigateToSection(3)}
               className="p-1 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
               aria-label="Next section"
             >
@@ -250,18 +536,41 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* 4. EDUCATION (Detailed Oxblood Leather Folio + Front/Open/Back Toggle) */}
-        <section className="h-screen flex items-end justify-center pb-3 px-4">
+        {/* 4. SKILLS */}
+        <section className={getSectionLayoutClass(3, "flex items-end justify-center pb-3 px-4")}>
+          <div className="pointer-events-auto flex items-center gap-3 px-4 py-2 rounded-full bg-slate-950/80 backdrop-blur-xl border border-white/10 shadow-xl text-xs text-slate-300">
+            <button
+              onClick={() => navigateToSection(2)}
+              className="p-1 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
+              aria-label="Previous section"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="font-mono text-[11px] sm:text-xs">
+              <span className="text-amber-400 font-semibold">04 / Stack</span> — Technical Matrix on Display
+            </span>
+            <button
+              onClick={() => navigateToSection(4)}
+              className="p-1 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
+              aria-label="Next section"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </section>
+
+        {/* 5. EDUCATION */}
+        <section className={getSectionLayoutClass(4, "flex items-end justify-center pb-3 px-4")}>
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 px-3.5 py-2 rounded-full bg-slate-950/85 backdrop-blur-xl border border-white/15 shadow-2xl text-xs text-slate-300">
             <button
-              onClick={() => scrollToSection(2)}
+              onClick={() => navigateToSection(3)}
               className="p-1 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
               aria-label="Previous section"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <span className="font-mono text-[11px] sm:text-xs hidden sm:inline">
-              <span className="text-amber-400 font-semibold">04 / Education</span>
+              <span className="text-amber-400 font-semibold">05 / Education</span>
             </span>
             <div className="flex items-center gap-1 bg-white/5 p-0.5 rounded-full border border-white/10">
               {(
@@ -285,7 +594,7 @@ export default function PortfolioPage() {
               ))}
             </div>
             <button
-              onClick={() => scrollToSection(4)}
+              onClick={() => navigateToSection(5)}
               className="p-1 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
               aria-label="Next section"
             >
@@ -294,21 +603,21 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* 5. PROJECTS (Interactive project switcher on 3D MacBook screen) */}
-        <section className="h-screen flex items-end justify-center pb-3 px-4">
+        {/* 6. PROJECTS */}
+        <section className={getSectionLayoutClass(5, "flex items-end justify-center pb-3 px-4")}>
           <div className="pointer-events-auto flex items-center gap-3 px-4 py-2 rounded-full bg-slate-950/80 backdrop-blur-xl border border-white/10 shadow-xl text-xs text-slate-300">
             <button
-              onClick={() => scrollToSection(3)}
+              onClick={() => navigateToSection(4)}
               className="p-1 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
               aria-label="Previous section"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <span className="font-mono text-[11px] sm:text-xs">
-              <span className="text-amber-400 font-semibold">05 / Projects</span> — Click tabs directly on the 3D laptop
+              <span className="text-amber-400 font-semibold">06 / Projects</span> — Click tabs directly on the 3D laptop
             </span>
             <button
-              onClick={() => scrollToSection(5)}
+              onClick={() => navigateToSection(6)}
               className="p-1 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
               aria-label="Next section"
             >
@@ -317,8 +626,8 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* 6. CONTACT (Palanisamy talking on smartphone) */}
-        <section className="h-screen flex items-center justify-end px-6 md:px-16 lg:px-24">
+        {/* 7. CONTACT */}
+        <section className={getSectionLayoutClass(6, "flex items-center justify-end px-6 md:px-16 lg:px-24")}>
           <div
             className={`max-w-md w-full p-7 md:p-8 rounded-2xl bg-slate-950/82 backdrop-blur-2xl border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-500 ${
               section === "contact" ? "opacity-100 translate-y-0" : "opacity-60 translate-y-2"
@@ -398,6 +707,93 @@ export default function PortfolioPage() {
           </div>
         </section>
       </div>
+
+      {/* Expandable Full-Screen Experience Reader Modal (macOS Browser Window) */}
+      {showExperienceModal && (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-8 bg-slate-950/75 backdrop-blur-md"
+          onClick={() => setShowExperienceModal(false)}
+        >
+          <div
+            className="relative w-full max-w-6xl max-h-[88vh] flex flex-col overflow-hidden rounded-2xl bg-[#070b14]/95 border border-white/15 shadow-[0_28px_80px_rgba(0,0,0,0.85)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* macOS Browser Top Chrome */}
+            <div className="flex items-center justify-between gap-4 px-4 py-2.5 bg-[#161c29] border-b border-white/10 shrink-0">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowExperienceModal(false)}
+                  className="w-3 h-3 rounded-full bg-[#ff5f57] hover:brightness-110 transition cursor-pointer"
+                  aria-label="Close experience view"
+                />
+                <span className="w-3 h-3 rounded-full bg-[#febc2e]" />
+                <span className="w-3 h-3 rounded-full bg-[#28c840]" />
+              </div>
+              <div className="flex-1 max-w-md mx-auto px-3 py-1 rounded-full bg-[#0d121d] border border-white/10 text-[11px] font-mono text-slate-300 text-center truncate">
+                🔒 palanisamy.dev/professional-experience
+              </div>
+              <button
+                onClick={() => setShowExperienceModal(false)}
+                className="p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition cursor-pointer"
+                aria-label="Close experience view"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-6 sm:p-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Left Column: Portrait Photo Card */}
+                <div className="lg:col-span-4 rounded-2xl bg-slate-900/75 border border-white/10 p-3">
+                  <div className="overflow-hidden rounded-xl border border-amber-400/25 bg-[#050912]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={RESUME_DATA.experience.portrait}
+                      alt={RESUME_DATA.name}
+                      className="w-full h-72 sm:h-80 object-cover object-top"
+                    />
+                  </div>
+                  <div className="mt-3 px-1">
+                    <p className="text-base font-extrabold text-white">{RESUME_DATA.name}</p>
+                    <p className="text-xs font-semibold text-amber-400 mt-0.5">
+                      {RESUME_DATA.experience.role}
+                    </p>
+                    <p className="text-[11px] font-mono text-slate-400 mt-0.5">
+                      {RESUME_DATA.experience.company} · {RESUME_DATA.experience.location}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Right Column: Experience Details */}
+                <div className="lg:col-span-8">
+                  <span className="inline-block text-[11px] font-mono uppercase tracking-[0.2em] px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/35 font-semibold">
+                    {RESUME_DATA.experience.heading}
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-3">
+                    {RESUME_DATA.experience.role}
+                  </h2>
+                  <p className="text-xs sm:text-sm font-medium text-slate-300 mt-1.5">
+                    <span className="text-amber-400 font-semibold">{RESUME_DATA.experience.period}</span>
+                    <span className="mx-2 text-slate-600">|</span>
+                    <span>
+                      {RESUME_DATA.experience.company} &nbsp;|&nbsp; {RESUME_DATA.experience.location}
+                    </span>
+                  </p>
+
+                  <ul className="mt-5 space-y-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    {RESUME_DATA.experience.bullets.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5">
+                        <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

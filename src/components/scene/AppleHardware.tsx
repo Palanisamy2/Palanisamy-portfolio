@@ -1,10 +1,23 @@
 "use client";
 
-import React, { useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { RESUME_DATA } from "@/data/resume";
+import GlowingAppleLogo from "./GlowingAppleLogo";
+import {
+  KB_CENTER_Z,
+  KB_DEPTH,
+  KB_WIDTH,
+  useMacBookKeyboard,
+} from "./useMacBookKeyboard";
+import {
+  MACBOOK_BROWSER_HITBOXES,
+  MACBOOK_PROJECT_HITBOXES,
+  MB_PLANE_H,
+  MB_PLANE_W,
+  MacBookBrowserTab,
+  useMacBookScreenTexture,
+} from "./useMacBookScreenTexture";
 
 function createRoundedSlabGeometry(
   width: number,
@@ -91,14 +104,6 @@ function createMagicMouseDomeGeometry(): THREE.BufferGeometry {
   return geom;
 }
 
-const KEY_ROWS = [
-  { z: -0.058, count: 14, w: 0.017, gap: 0.0202, h: 0.010 }, // Function row
-  { z: -0.042, count: 14, w: 0.0175, gap: 0.0205, h: 0.0155 },
-  { z: -0.023, count: 14, w: 0.0175, gap: 0.0205, h: 0.0155 },
-  { z: -0.004, count: 13, w: 0.0185, gap: 0.0218, h: 0.0155 },
-  { z: 0.015, count: 12, w: 0.0195, gap: 0.0232, h: 0.0155 },
-];
-
 export function MacBookProSilver({
   section,
   activeProject,
@@ -108,46 +113,23 @@ export function MacBookProSilver({
   activeProject: number;
   onSelectProject: (idx: number) => void;
 }) {
-  const { camera } = useThree();
-  const screenGroupRef = useRef<THREE.Group>(null!);
-  const htmlRef = useRef<HTMLDivElement>(null!);
-  const screenPos = useMemo(() => new THREE.Vector3(), []);
-  const screenFwd = useMemo(() => new THREE.Vector3(), []);
-  const toCam = useMemo(() => new THREE.Vector3(), []);
+  const [browserTab, setBrowserTab] = useState<MacBookBrowserTab>(
+    section === "projects" ? "projects" : "stack"
+  );
+
+  useEffect(() => {
+    if (section === "projects") {
+      setBrowserTab("projects");
+    } else if (section === "skills") {
+      setBrowserTab("stack");
+    }
+  }, [section]);
 
   const baseChassisGeo = useMemo(() => createRoundedSlabGeometry(0.432, 0.286, 0.0125, 0.014, 0.0018), []);
   const lidShellGeo = useMemo(() => createRoundedSlabGeometry(0.432, 0.282, 0.0055, 0.013, 0.0012), []);
 
-  const keys = useMemo(() => {
-    const list: Array<{ x: number; z: number; w: number; h: number }> = [];
-    KEY_ROWS.forEach((row) => {
-      const span = (row.count - 1) * row.gap;
-      for (let i = 0; i < row.count; i++) {
-        list.push({ x: -span / 2 + i * row.gap, z: row.z, w: row.w, h: row.h });
-      }
-    });
-    // Spacebar + command/option modifiers
-    list.push({ x: 0, z: 0.034, w: 0.112, h: 0.0165 });
-    list.push({ x: -0.082, z: 0.034, w: 0.028, h: 0.0165 });
-    list.push({ x: 0.082, z: 0.034, w: 0.028, h: 0.0165 });
-    list.push({ x: -0.122, z: 0.034, w: 0.025, h: 0.0165 });
-    list.push({ x: 0.122, z: 0.034, w: 0.025, h: 0.0165 });
-    return list;
-  }, []);
-
-  useFrame(() => {
-    if (screenGroupRef.current && htmlRef.current) {
-      screenGroupRef.current.getWorldPosition(screenPos);
-      screenGroupRef.current.getWorldDirection(screenFwd);
-      toCam.subVectors(camera.position, screenPos).normalize();
-      const frontVis = THREE.MathUtils.smoothstep(screenFwd.dot(toCam), 0.05, 0.25);
-      // Only show interactive HTML screen cleanly when in Home, Skills, or Projects
-      const sectionAllow = section === "skills" || section === "projects" || section === "home" ? 1 : 0;
-      const vis = frontVis * sectionAllow;
-      htmlRef.current.style.opacity = vis.toFixed(3);
-      htmlRef.current.style.pointerEvents = vis > 0.7 ? "auto" : "none";
-    }
-  });
+  const { keys, legendTexture } = useMacBookKeyboard();
+  const screenTexture = useMacBookScreenTexture(browserTab, activeProject);
 
   return (
     <group position={[0, 0.764, -0.18]}>
@@ -215,18 +197,44 @@ export function MacBookProSilver({
         </mesh>
       ))}
 
-      {/* Backlit Chiclet Magic Keyboard + Touch ID Ring */}
-      {keys.map((k, idx) => (
-        <mesh key={idx} position={[k.x, 0.0145, 0.095 + k.z]}>
+      {/* Subtle Under-Key White Backlight Bed */}
+      <mesh position={[0, 0.01395, KB_CENTER_Z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[KB_WIDTH - 0.002, KB_DEPTH - 0.002]} />
+        <meshStandardMaterial
+          color="#1e293b"
+          emissive="#e2e8f0"
+          emissiveIntensity={0.22}
+          roughness={0.8}
+        />
+      </mesh>
+
+      {/* Real US QWERTY MacBook Magic Keyboard Keycaps */}
+      {keys.map((k) => (
+        <mesh key={k.id} position={[k.x, 0.0146, k.z]} castShadow>
           <boxGeometry args={[k.w, 0.0024, k.h]} />
           <meshStandardMaterial
-            color="#11151d"
-            emissive="#f8fafc"
-            emissiveIntensity={0.14}
+            color="#0e121a"
             roughness={0.52}
+            metalness={0.12}
           />
         </mesh>
       ))}
+
+      {/* Backlit White Glowing US QWERTY Key Legends */}
+      {legendTexture && (
+        <mesh position={[0, 0.0159, KB_CENTER_Z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[KB_WIDTH, KB_DEPTH]} />
+          <meshStandardMaterial
+            map={legendTexture}
+            emissiveMap={legendTexture}
+            emissive="#ffffff"
+            emissiveIntensity={1.65}
+            transparent
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+      )}
 
       {/* Large Force-Touch Silver Glass Trackpad */}
       <mesh position={[0, 0.0134, 0.198]}>
@@ -251,11 +259,13 @@ export function MacBookProSilver({
             clearcoatRoughness={0.2}
           />
         </mesh>
-        {/* Polished Dark-Chrome Apple Emblem Badge on Back Lid */}
-        <mesh position={[0, 0.145, -0.0032]}>
-          <circleGeometry args={[0.019, 28]} />
-          <meshStandardMaterial color="#272e3a" metalness={0.96} roughness={0.08} />
-        </mesh>
+        {/* Glowing White Apple Logo on Back Lid */}
+        <GlowingAppleLogo
+          position={[0, 0.145, -0.0036]}
+          rotation={[0, Math.PI, 0]}
+          scale={0.042}
+          glowIntensity={2.2}
+        />
 
         {/* Glossy Black Glass Display Bezel */}
         <mesh position={[0, 0.142, 0.0031]}>
@@ -273,114 +283,69 @@ export function MacBookProSilver({
           <meshStandardMaterial color="#0f172a" emissive="#10b981" emissiveIntensity={0.85} />
         </mesh>
 
-        {/* Active Retina Screen Surface + Interactive OS */}
-        <group ref={screenGroupRef} position={[0, 0.140, 0.0042]}>
+        {/* Active Retina Screen Surface + Sharp macOS Browser Canvas */}
+        <group position={[0, 0.140, 0.0042]}>
           <mesh>
-            <planeGeometry args={[0.408, 0.256]} />
-            <meshStandardMaterial color="#080c15" emissive="#1e293b" emissiveIntensity={0.42} roughness={0.1} />
+            <planeGeometry args={[MB_PLANE_W, MB_PLANE_H]} />
+            {screenTexture ? (
+              <meshBasicMaterial
+                key={`${browserTab}-${activeProject}`}
+                map={screenTexture}
+                toneMapped={false}
+              />
+            ) : (
+              <meshBasicMaterial color="#070b14" toneMapped={false} />
+            )}
           </mesh>
-          <Html transform position={[0, 0, 0.001]} scale={0.0255}>
-            <div
-              ref={htmlRef}
-              className="w-[640px] h-[402px] bg-[#070b14] text-slate-100 p-5 rounded-lg border border-sky-400/30 shadow-2xl font-sans select-none overflow-hidden transition-opacity duration-300 flex flex-col justify-between"
+
+          {/* Clickable 3D Browser Tabs (Core Technical Stack / Featured Projects) */}
+          {MACBOOK_BROWSER_HITBOXES.map((hb) => (
+            <mesh
+              key={hb.id}
+              position={[hb.rect.x, hb.rect.y, 0.0008]}
+              onClick={(e) => {
+                if (e.delta <= 5) {
+                  e.stopPropagation();
+                  setBrowserTab(hb.id);
+                }
+              }}
+              onPointerOver={(e) => {
+                e.stopPropagation();
+                document.body.style.cursor = "pointer";
+              }}
+              onPointerOut={() => {
+                document.body.style.cursor = "";
+              }}
             >
-              <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500/90" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/90" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/90" />
-                  <span className="ml-2 text-xs text-slate-300 font-mono tracking-tight">
-                    palanisamy@macbook-pro:~/{section}
-                  </span>
-                </div>
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono">
-                  ● PROD ONLINE
-                </span>
-              </div>
+              <planeGeometry args={[hb.rect.w, hb.rect.h]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+          ))}
 
-              {section === "projects" ? (
-                <div className="flex-1 flex flex-col justify-between pt-3">
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div className="flex gap-2">
-                      {RESUME_DATA.projects.map((proj, idx) => (
-                        <button
-                          key={proj.title}
-                          onClick={() => onSelectProject(idx)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            activeProject === idx
-                              ? "bg-amber-400 text-slate-950 shadow-md shadow-amber-400/20"
-                              : "bg-slate-900 text-slate-200 border border-white/15 hover:bg-slate-800"
-                          }`}
-                        >
-                          {proj.title.split(" ").slice(0, 2).join(" ")}
-                        </button>
-                      ))}
-                    </div>
-                    <span className="text-xs text-slate-300 font-mono font-bold">
-                      0{activeProject + 1} / 0{RESUME_DATA.projects.length}
-                    </span>
-                  </div>
-
-                  <div className="bg-slate-900/90 p-4 rounded-xl border border-white/15 flex-1 flex flex-col justify-between">
-                    <div>
-                      <span className="text-[11px] uppercase tracking-widest text-amber-400 font-bold">
-                        {RESUME_DATA.projects[activeProject].tag}
-                      </span>
-                      <h3 className="text-xl font-extrabold text-white mt-0.5 leading-snug">
-                        {RESUME_DATA.projects[activeProject].title}
-                      </h3>
-                      <div className="flex flex-wrap gap-1.5 my-2.5">
-                        {RESUME_DATA.projects[activeProject].stack.slice(0, 6).map((tech) => (
-                          <span
-                            key={tech}
-                            className="px-2 py-0.5 text-[11px] font-semibold font-mono rounded bg-cyan-500/15 text-cyan-200 border border-cyan-500/30"
-                          >
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <ul className="space-y-1.5 text-slate-200 text-xs leading-relaxed">
-                      {RESUME_DATA.projects[activeProject].highlights.map((h, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <span className="text-amber-400 font-bold">▸</span>
-                          <span>{h}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex-1 flex flex-col justify-between pt-3">
-                  <div className="flex items-baseline justify-between mb-2">
-                    <h2 className="text-xl font-extrabold text-white">
-                      Core Technical <span className="text-amber-400">Stack &amp; Infra</span>
-                    </h2>
-                    <span className="text-[11px] font-mono text-slate-300">Full-Stack • DevOps</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 flex-1">
-                    {RESUME_DATA.skills.map((group) => (
-                      <div key={group.category} className="bg-slate-900/85 p-3 rounded-xl border border-white/15 flex flex-col justify-center">
-                        <h3 className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-2">
-                          {group.category}
-                        </h3>
-                        <div className="flex flex-wrap gap-1.5">
-                          {group.items.map((skill) => (
-                            <span
-                              key={skill}
-                              className="px-2 py-0.5 text-[11px] font-semibold rounded bg-slate-800 text-white border border-white/10"
-                            >
-                              {skill}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </Html>
+          {/* Clickable 3D Project Switcher Tabs when viewing Projects */}
+          {browserTab === "projects" &&
+            MACBOOK_PROJECT_HITBOXES.map((hb) => (
+              <mesh
+                key={hb.idx}
+                position={[hb.rect.x, hb.rect.y, 0.0008]}
+                onClick={(e) => {
+                  if (e.delta <= 5) {
+                    e.stopPropagation();
+                    onSelectProject(hb.idx);
+                  }
+                }}
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  document.body.style.cursor = "pointer";
+                }}
+                onPointerOut={() => {
+                  document.body.style.cursor = "";
+                }}
+              >
+                <planeGeometry args={[hb.rect.w, hb.rect.h]} />
+                <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+              </mesh>
+            ))}
         </group>
       </group>
     </group>

@@ -6,6 +6,9 @@ import { Sparkles, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { AppleMagicMouse, MacBookProSilver, MagSafePhoneDock } from "./AppleHardware";
 import OxbloodBook, { BookViewMode } from "./OxbloodBook";
+import { InspectTargetId } from "./inspectTargets";
+import { useExperienceMonitorTexture } from "./useExperienceMonitorTexture";
+import GlowingAppleLogo from "./GlowingAppleLogo";
 
 export interface PropsMotionState {
   chairYaw: number;
@@ -73,12 +76,18 @@ export default function StudioProps({
   onSelectProject,
   section,
   bookViewMode,
+  isInspectingBook = false,
+  isInspectingMonitor = false,
+  onInspectTarget,
 }: {
   motionRef: React.MutableRefObject<PropsMotionState>;
   activeProject: number;
   onSelectProject: (idx: number) => void;
   section: string;
   bookViewMode: BookViewMode;
+  isInspectingBook?: boolean;
+  isInspectingMonitor?: boolean;
+  onInspectTarget?: (id: InspectTargetId) => void;
 }) {
   const chairRef = useRef<THREE.Group>(null!);
   const bookProgressRef = useRef(0);
@@ -124,6 +133,11 @@ export default function StudioProps({
 
     cityNightMap.colorSpace = THREE.SRGBColorSpace;
   }, [walnutMap, walnutBump, deskmatMap, deskmatBump, ideScreenMap, cityNightMap]);
+
+  const experienceScreenMap = useExperienceMonitorTexture();
+  const showExperienceOnMonitor =
+    (section === "experience" || isInspectingMonitor) && Boolean(experienceScreenMap);
+  const activeMonitorMap = showExperienceOnMonitor && experienceScreenMap ? experienceScreenMap : ideScreenMap;
 
   const ultrawideDisplayGeo = useMemo(() => createCurvedPanelGeometry(0.76, 0.32, 1.65, false), []);
   const ultrawideChassisGeo = useMemo(() => createCurvedPanelGeometry(0.79, 0.345, 1.66, false), []);
@@ -373,7 +387,15 @@ export default function StudioProps({
       </group>
 
       {/* ================= 34" CURVED ULTRAWIDE MONITOR + ARM + LIGHTBAR ================= */}
-      <group position={[-0.08, 1.24, -0.52]}>
+      <group
+        position={[-0.08, 1.24, -0.52]}
+        onClick={(e) => {
+          if (e.delta <= 5 && onInspectTarget) {
+            e.stopPropagation();
+            onInspectTarget("ultrawide");
+          }
+        }}
+      >
         <primitive object={lightbarTarget} />
 
         {/* Articulated Aluminum Monitor Arm Clamped Safely Behind Curved Monitor */}
@@ -408,14 +430,20 @@ export default function StudioProps({
           <meshStandardMaterial color="#161b24" roughness={0.38} metalness={0.55} />
         </mesh>
 
-        {/* Curved High-Res IDE Display Screen */}
+        {/* Glowing White Mac Logo on Back of Monitor */}
+        <GlowingAppleLogo
+          position={[0, 0.092, -0.011]}
+          rotation={[0, Math.PI, 0]}
+          scale={0.056}
+          glowIntensity={2.15}
+        />
+
+        {/* Curved High-Res Anti-Glare Display Screen (IDE / Experience) */}
         <mesh geometry={ultrawideDisplayGeo} position={[0, 0, -0.006]}>
-          <meshStandardMaterial
-            map={ideScreenMap}
-            emissiveMap={ideScreenMap}
-            emissive="#ffffff"
-            emissiveIntensity={0.68}
-            roughness={0.14}
+          <meshBasicMaterial
+            key={showExperienceOnMonitor ? "experience-screen" : "ide-screen"}
+            map={activeMonitorMap}
+            toneMapped={false}
           />
         </mesh>
 
@@ -452,13 +480,31 @@ export default function StudioProps({
       </group>
 
       {/* ================= APPLE HARDWARE: SILVER MACBOOK PRO, MAGIC MOUSE & MAGSAFE DOCK ================= */}
-      <MacBookProSilver
-        section={section}
-        activeProject={activeProject}
-        onSelectProject={onSelectProject}
-      />
+      <group
+        onClick={(e) => {
+          if (e.delta <= 5 && onInspectTarget) {
+            e.stopPropagation();
+            onInspectTarget("macbook");
+          }
+        }}
+      >
+        <MacBookProSilver
+          section={section}
+          activeProject={activeProject}
+          onSelectProject={onSelectProject}
+        />
+      </group>
       <AppleMagicMouse position={[0.33, 0.764, -0.02]} />
-      <MagSafePhoneDock phoneAmountRef={phoneAmountRef} position={[0.49, 0.764, -0.32]} />
+      <group
+        onClick={(e) => {
+          if (e.delta <= 5 && onInspectTarget) {
+            e.stopPropagation();
+            onInspectTarget("iphone");
+          }
+        }}
+      >
+        <MagSafePhoneDock phoneAmountRef={phoneAmountRef} position={[0.49, 0.764, -0.32]} />
+      </group>
 
       {/* ================= STUDIO MONITOR SPEAKERS (LEFT & RIGHT) ================= */}
       {[
@@ -503,7 +549,16 @@ export default function StudioProps({
       ))}
 
       {/* ================= OVER-EAR STUDIO HEADPHONES ON ALUMINUM STAND ================= */}
-      <group position={[0.88, 0.764, -0.22]} rotation={[0, -0.45, 0]}>
+      <group
+        position={[0.88, 0.764, -0.22]}
+        rotation={[0, -0.45, 0]}
+        onClick={(e) => {
+          if (e.delta <= 5 && onInspectTarget) {
+            e.stopPropagation();
+            onInspectTarget("headphones");
+          }
+        }}
+      >
         {/* Weighted Aluminum Base */}
         <mesh position={[0, 0.006, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.062, 0.066, 0.012, 28]} />
@@ -544,7 +599,15 @@ export default function StudioProps({
       </group>
 
       {/* ================= CERAMIC ESPRESSO MUG + WALNUT COASTER (LEFT OF MAT) ================= */}
-      <group position={[-0.56, 0.762, -0.02]}>
+      <group
+        position={[-0.56, 0.762, -0.02]}
+        onClick={(e) => {
+          if (e.delta <= 5 && onInspectTarget) {
+            e.stopPropagation();
+            onInspectTarget("mug");
+          }
+        }}
+      >
         <mesh position={[0, 0.004, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.062, 0.064, 0.008, 28]} />
           <meshStandardMaterial map={walnutMap} roughness={0.65} />
@@ -612,7 +675,12 @@ export default function StudioProps({
         </mesh>
       </group>
 
-      <OxbloodBook bookProgressRef={bookProgressRef} bookViewMode={bookViewMode} />
+      <OxbloodBook
+        bookProgressRef={bookProgressRef}
+        bookViewMode={bookViewMode}
+        isInspecting={isInspectingBook}
+        onInspect={() => onInspectTarget?.("book")}
+      />
     </group>
   );
 }

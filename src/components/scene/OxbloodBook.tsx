@@ -161,9 +161,13 @@ function smoothstepLocal(e0: number, e1: number, x: number): number {
 export default function OxbloodBook({
   bookProgressRef,
   bookViewMode,
+  isInspecting = false,
+  onInspect,
 }: {
   bookProgressRef: React.MutableRefObject<number>;
   bookViewMode: BookViewMode;
+  isInspecting?: boolean;
+  onInspect?: () => void;
 }) {
   const worldPivotRef = useRef<THREE.Group>(null!);
   const tiltPivotRef = useRef<THREE.Group>(null!);
@@ -210,13 +214,18 @@ export default function OxbloodBook({
   const smoothedOpenFactor = useRef(0);
   const smoothedWorldYaw = useRef(0);
 
+  const smoothedInspectZ = useRef(-0.14);
+
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
-    const targetP = bookProgressRef.current;
+    const targetP = isInspecting ? 1 : bookProgressRef.current;
 
     smoothedProgress.current = THREE.MathUtils.damp(smoothedProgress.current, targetP, 4.2, delta);
     const bp = smoothedProgress.current;
     const easeBp = bp * bp * (3 - 2 * bp);
+
+    const targetZ = isInspecting ? 0.02 : -0.14;
+    smoothedInspectZ.current = THREE.MathUtils.damp(smoothedInspectZ.current, targetZ, 4.5, delta);
 
     const wantsOpen = bookViewMode === "open" ? 1 : 0;
     const wantsBack = bookViewMode === "back" && bp > 0.45 ? 1 : 0;
@@ -234,7 +243,7 @@ export default function OxbloodBook({
       worldPivotRef.current.position.set(
         THREE.MathUtils.lerp(-0.56, -0.42 + closedCenterOffset, easeBp),
         THREE.MathUtils.lerp(0.766, 1.22, easeBp),
-        THREE.MathUtils.lerp(0.04, -0.14, easeBp)
+        THREE.MathUtils.lerp(0.04, smoothedInspectZ.current, easeBp)
       );
       worldPivotRef.current.rotation.y = smoothedWorldYaw.current;
 
@@ -260,19 +269,27 @@ export default function OxbloodBook({
 
     const contentOpacity = THREE.MathUtils.smoothstep(spread, 0.62, 0.96);
     const opStr = contentOpacity.toFixed(3);
-    const pe = contentOpacity > 0.7 ? "auto" : "none";
     if (leftHtmlRef.current) {
       leftHtmlRef.current.style.opacity = opStr;
-      leftHtmlRef.current.style.pointerEvents = pe;
+      leftHtmlRef.current.style.pointerEvents = "none";
     }
     if (rightHtmlRef.current) {
       rightHtmlRef.current.style.opacity = opStr;
-      rightHtmlRef.current.style.pointerEvents = pe;
+      rightHtmlRef.current.style.pointerEvents = "none";
     }
   });
 
   return (
-    <group ref={worldPivotRef} position={[-0.56, 0.766, 0.04]}>
+    <group
+      ref={worldPivotRef}
+      position={[-0.56, 0.766, 0.04]}
+      onClick={(e) => {
+        if (e.delta <= 5 && onInspect) {
+          e.stopPropagation();
+          onInspect();
+        }
+      }}
+    >
       <group ref={tiltPivotRef} rotation={[0, 0.22, 0]}>
         {/* ================= ROUNDED OXBLOOD LEATHER SPINE + 5 OUTWARD GOLD BANDS ================= */}
         <group ref={spineGroupRef} position={[0, 0.020, 0]}>
