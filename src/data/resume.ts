@@ -6,8 +6,8 @@ export const RESUME_DATA = {
   location: "Bangalore / Erode, Tamil Nadu, India",
   phone: "+91 6382726436",
   email: "palanisamy20044@gmail.com",
-  linkedin: "https://linkedin.com/in/palanisamy-m",
-  github: "https://github.com/palanisamy-m",
+  linkedin: "https://www.linkedin.com/in/palanisamy-m-23a5a72b7/",
+  github: "https://github.com/Palanisamy2",
   summary:
     "Full Stack Developer with experience building and maintaining web applications and enterprise platforms using React.js, Next.js, Node.js, and Express.js, with production experience across PostgreSQL and MySQL. Currently leading a small engineering pod, coordinating sprint planning and code reviews while handling Linux server administration, database optimization, and legacy data migrations using Docker.",
   experience: {

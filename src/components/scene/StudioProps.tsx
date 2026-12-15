@@ -632,16 +632,17 @@ export default function StudioProps({
           <torusGeometry args={[0.027, 0.0065, 12, 24, Math.PI]} />
           <meshPhysicalMaterial color="#e8eaed" roughness={0.22} clearcoat={0.5} />
         </mesh>
-        <Sparkles
-          count={10}
-          scale={[0.05, 0.16, 0.05]}
-          position={[0, 0.19, 0]}
-          size={0.85}
-          speed={0.35}
-          opacity={0.14}
-          color="#f8fafc"
-        />
       </group>
+      {/* Mug Steam Sparkles kept outside click-target group so 1m Points threshold never intercepts MacBook clicks */}
+      <Sparkles
+        count={10}
+        scale={[0.05, 0.16, 0.05]}
+        position={[-0.56, 0.952, -0.02]}
+        size={0.85}
+        speed={0.35}
+        opacity={0.14}
+        color="#f8fafc"
+      />
 
       {/* ================= MONSTERA CERAMIC PLANTER ================= */}
       <group position={[-0.96, 0.764, -0.02]}>

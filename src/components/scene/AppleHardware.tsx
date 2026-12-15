@@ -288,11 +288,7 @@ export function MacBookProSilver({
           <mesh>
             <planeGeometry args={[MB_PLANE_W, MB_PLANE_H]} />
             {screenTexture ? (
-              <meshBasicMaterial
-                key={`${browserTab}-${activeProject}`}
-                map={screenTexture}
-                toneMapped={false}
-              />
+              <meshBasicMaterial map={screenTexture} toneMapped={false} />
             ) : (
               <meshBasicMaterial color="#070b14" toneMapped={false} />
             )}
@@ -302,7 +298,7 @@ export function MacBookProSilver({
           {MACBOOK_BROWSER_HITBOXES.map((hb) => (
             <mesh
               key={hb.id}
-              position={[hb.rect.x, hb.rect.y, 0.0008]}
+              position={[hb.rect.x, hb.rect.y, 0.0014]}
               onClick={(e) => {
                 if (e.delta <= 5) {
                   e.stopPropagation();
@@ -327,7 +323,7 @@ export function MacBookProSilver({
             MACBOOK_PROJECT_HITBOXES.map((hb) => (
               <mesh
                 key={hb.idx}
-                position={[hb.rect.x, hb.rect.y, 0.0008]}
+                position={[hb.rect.x, hb.rect.y, 0.0014]}
                 onClick={(e) => {
                   if (e.delta <= 5) {
                     e.stopPropagation();
