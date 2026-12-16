@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import * as THREE from "three";
 import RealisticCoderAvatar, { AvatarMotionState } from "./RealisticCoderAvatar";
 import StudioProps, { PropsMotionState } from "./StudioProps";
@@ -403,7 +402,7 @@ export default function StudioRig({
       <color attach="background" args={["#ebe6dc"]} />
 
       {/* Bright Nordic Daylight Softbox HDR Environment */}
-      <Environment resolution={256}>
+      <Environment resolution={128}>
         <group rotation={[-Math.PI / 4, 0, 0]}>
           <Lightformer
             form="rect"
@@ -482,7 +481,15 @@ export default function StudioRig({
         onInspectTarget={onInspectTarget}
       />
 
-      <ContactShadows position={[0, 0.002, 0]} opacity={0.42} scale={7.5} blur={2.4} far={2.4} />
+      <ContactShadows
+        position={[0, 0.002, 0]}
+        opacity={0.40}
+        scale={7.5}
+        blur={2.4}
+        far={2.4}
+        frames={1}
+        resolution={256}
+      />
       <OrbitControls
         ref={controlsRef}
         makeDefault
@@ -505,9 +512,6 @@ export default function StudioRig({
           onUserInteract();
         }}
       />
-      <EffectComposer>
-        <Bloom mipmapBlur luminanceThreshold={1.55} intensity={0.28} />
-      </EffectComposer>
     </>
   );
 }

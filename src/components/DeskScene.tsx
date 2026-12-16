@@ -40,11 +40,12 @@ export default function DeskScene({
     >
       <Canvas
         shadows
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         camera={{ position: [0.92, 1.56, 1.72], fov: 42, near: 0.05, far: 25 }}
         gl={{
           antialias: true,
           powerPreference: "high-performance",
+          stencil: false,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.04,
         }}

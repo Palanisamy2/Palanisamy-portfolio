@@ -345,11 +345,7 @@ export default function StudioProps({
 
         {/* Curved High-Res Anti-Glare Display Screen (IDE / Experience) */}
         <mesh geometry={ultrawideDisplayGeo} position={[0, 0, -0.006]}>
-          <meshBasicMaterial
-            key={showExperienceOnMonitor ? "experience-screen" : "ide-screen"}
-            map={activeMonitorMap}
-            toneMapped={false}
-          />
+          <meshBasicMaterial map={activeMonitorMap} toneMapped={false} />
         </mesh>
 
         {/* BenQ-Style Monitor Light Bar on Top Center Bezel */}
@@ -373,12 +369,12 @@ export default function StudioProps({
             target={lightbarTarget}
             angle={0.95}
             penumbra={0.88}
-            intensity={3.8}
+            intensity={3.6}
             distance={2.6}
             color="#ffd194"
             castShadow
-            shadow-mapSize-width={1024}
-            shadow-mapSize-height={1024}
+            shadow-mapSize-width={512}
+            shadow-mapSize-height={512}
             shadow-bias={-0.0004}
           />
         </group>

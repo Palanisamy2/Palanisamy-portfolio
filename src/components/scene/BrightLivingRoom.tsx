@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -40,12 +40,10 @@ const MODEL_PATHS = {
   bookSet: "/models/room/decorative_book_set_01/model.gltf",
 } as const;
 
-Object.values(MODEL_PATHS).forEach((p) => useGLTF.preload(p));
-
 /** Generates a seamless light European oak plank canvas texture pair (diffuse + bump). */
 function createOakFloorTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
-  const w = 1024;
-  const h = 1024;
+  const w = 512;
+  const h = 512;
   const diffCanvas = document.createElement("canvas");
   diffCanvas.width = w;
   diffCanvas.height = h;
@@ -214,12 +212,13 @@ function createWovenRugTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Helper to clone a GLTF scene safely, enable shadows, and optionally omit named meshes (e.g. baked outdoor ground planes). */
+/** Helper to clone a GLTF scene safely, set shadow flags cleanly, and filter named meshes. */
 function usePreparedGLTF(
   path: string,
-  opts?: { hideNames?: string[]; onlyNames?: string[] }
+  opts?: { hideNames?: string[]; onlyNames?: string[]; castShadow?: boolean }
 ): THREE.Object3D {
   const { scene } = useGLTF(path);
+  const castShadow = opts?.castShadow ?? false;
   return useMemo(() => {
     const clone = scene.clone(true);
     const hideSet = opts?.hideNames ? new Set(opts.hideNames) : null;
@@ -232,12 +231,12 @@ function usePreparedGLTF(
         if (onlySet && !onlySet.has(obj.name)) {
           obj.visible = false;
         }
-        obj.castShadow = true;
+        obj.castShadow = castShadow;
         obj.receiveShadow = true;
       }
     });
     return clone;
-  }, [scene, opts?.hideNames, opts?.onlyNames]);
+  }, [scene, castShadow, opts?.hideNames, opts?.onlyNames]);
 }
 
 /**
@@ -480,6 +479,168 @@ function MatteWhitePowerOutlet({
 }
 
 /**
+ * Streaming Poly Haven living-room furniture, plants, lights, and shelf decor.
+ * Isolated behind a nested `<Suspense>` so the core studio & desk render immediately.
+ */
+function BrightLivingDecor({ lightsOn }: { lightsOn: boolean }) {
+  // Load curated Poly Haven CC0 models (shadows enabled only on major grounded furniture)
+  const deskSucculent = usePreparedGLTF(MODEL_PATHS.pottedPlant04, {
+    hideNames: ["potted_plant_04_ground"],
+  });
+  const anthuriumMain = usePreparedGLTF(MODEL_PATHS.anthurium, {
+    onlyNames: ["anthurium_botany_01_b"],
+  });
+  const anthuriumSide = usePreparedGLTF(MODEL_PATHS.anthurium, {
+    onlyNames: ["anthurium_botany_01_c"],
+  });
+  const ceramicVase = usePreparedGLTF(MODEL_PATHS.ceramicVase);
+  const brassVaseCoffee = usePreparedGLTF(MODEL_PATHS.brassVase);
+  const brassVaseShelf = usePreparedGLTF(MODEL_PATHS.brassVase);
+  const modernPendant = usePreparedGLTF(MODEL_PATHS.modernCeilingLamp);
+  const chandelier = usePreparedGLTF(MODEL_PATHS.chandelier);
+  const ceilingFan = usePreparedGLTF(MODEL_PATHS.ceilingFan, { castShadow: true });
+  const livingSofa = usePreparedGLTF(MODEL_PATHS.sofa, { castShadow: true });
+  const coffeeTable = usePreparedGLTF(MODEL_PATHS.coffeeTable, { castShadow: true });
+  const displayShelf = usePreparedGLTF(MODEL_PATHS.displayShelves, { castShadow: true });
+  const photoFrame = usePreparedGLTF(MODEL_PATHS.photoFrame);
+  const wallClock = usePreparedGLTF(MODEL_PATHS.wallClock);
+  const bookSetShelf = usePreparedGLTF(MODEL_PATHS.bookSet);
+  const bookSetTable = usePreparedGLTF(MODEL_PATHS.bookSet);
+
+  const fanBladesRef = useRef<THREE.Object3D | null>(null);
+  const clockHoursRef = useRef<THREE.Object3D | null>(null);
+  const clockMinutesRef = useRef<THREE.Object3D | null>(null);
+  const clockSecondsRef = useRef<THREE.Object3D | null>(null);
+  const lastClockSecRef = useRef(-1);
+
+  useEffect(() => {
+    fanBladesRef.current = ceilingFan.getObjectByName("ceiling_fan_blades") ?? null;
+    clockHoursRef.current = wallClock.getObjectByName("wall_clock_hours_hand") ?? null;
+    clockMinutesRef.current = wallClock.getObjectByName("wall_clock_minute_hand") ?? null;
+    clockSecondsRef.current = wallClock.getObjectByName("wall_clock_second_hand") ?? null;
+  }, [ceilingFan, wallClock]);
+
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    if (fanBladesRef.current) {
+      fanBladesRef.current.rotation.y += delta * (lightsOn ? 1.45 : 0.35);
+    }
+    const tickSec = Math.floor(state.clock.elapsedTime);
+    if (tickSec !== lastClockSecRef.current) {
+      lastClockSecRef.current = tickSec;
+      const now = new Date();
+      const s = now.getSeconds();
+      const m = now.getMinutes() + s / 60;
+      const h = (now.getHours() % 12) + m / 60;
+      if (clockHoursRef.current) clockHoursRef.current.rotation.z = -(h / 12) * Math.PI * 2;
+      if (clockMinutesRef.current) clockMinutesRef.current.rotation.z = -(m / 60) * Math.PI * 2;
+      if (clockSecondsRef.current) clockSecondsRef.current.rotation.z = -(s / 60) * Math.PI * 2;
+    }
+  });
+
+  return (
+    <group>
+      {/* L7: Center Living-Studio Ceiling Fan Light */}
+      <group position={[0.25, ROOM_HEIGHT, 0.65]}>
+        <primitive object={ceilingFan} />
+      </group>
+
+      {/* L2: Brass Chandelier Over Living Lounge Zone */}
+      <group position={[2.08, ROOM_HEIGHT - 0.908 * 0.82, 1.55]} scale={0.82}>
+        <primitive object={chandelier} />
+      </group>
+
+      {/* L1: Frosted Glass Modern Pendant Above Reading / Shelf Corner */}
+      <group position={[-1.44, ROOM_HEIGHT - 1.173 * 0.78, -0.34]} scale={0.78}>
+        <primitive object={modernPendant} />
+      </group>
+
+      {/* P3: Compact Succulent Aloe Pot on Left Side of Desk */}
+      <group position={[-0.96, 0.761, -0.02]} scale={0.88}>
+        <primitive object={deskSucculent} />
+      </group>
+
+      {/* P5 (Window Corner): Lush Anthurium inside Sleek Ceramic Ribbed Floor Planter */}
+      <group position={[-1.56, 0, 1.98]}>
+        <mesh position={[0, 0.21, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.185, 0.14, 0.42, 24]} />
+          <meshStandardMaterial color="#efeae1" roughness={0.42} />
+        </mesh>
+        <mesh position={[0, 0.40, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.165, 20]} />
+          <meshStandardMaterial color="#3b281c" roughness={0.95} />
+        </mesh>
+        <group position={[0, 0.39, 0]} scale={0.78}>
+          <primitive object={anthuriumMain} />
+        </group>
+      </group>
+
+      {/* P5 (Door Entry Planter): Companion Tropical Foliage Near Door */}
+      <group position={[3.01, 0, -0.52]}>
+        <mesh position={[0, 0.175, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.145, 0.115, 0.35, 20]} />
+          <meshStandardMaterial color="#e5dfd4" roughness={0.45} />
+        </mesh>
+        <mesh position={[0, 0.335, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.13, 18]} />
+          <meshStandardMaterial color="#3b281c" roughness={0.95} />
+        </mesh>
+        <group position={[-1.076 * 0.72, 0.32, 0]} scale={0.72}>
+          <primitive object={anthuriumSide} />
+        </group>
+      </group>
+
+      {/* F4: Warm Plush 3-Seater Living Sofa Against Right Wall */}
+      <group position={[2.76, 0, 1.56]} rotation={[0, -Math.PI / 2, 0]} scale={0.82}>
+        <primitive object={livingSofa} />
+      </group>
+
+      {/* F7: Modern Stone & Geometric Wood Coffee Table */}
+      <group position={[1.76, 0, 1.56]} scale={0.76}>
+        <primitive object={coffeeTable} />
+      </group>
+
+      {/* P8: Brushed Brass Vase on Coffee Table (with Companion Books D7) */}
+      <group position={[1.78, 0.28, 1.44]} scale={0.38}>
+        <primitive object={brassVaseCoffee} />
+      </group>
+      <group position={[1.74, 0.28, 1.78]} rotation={[0, 0.35, 0]} scale={0.55}>
+        <group position={[-0.256, 0, 0]}>
+          <primitive object={bookSetTable} />
+        </group>
+      </group>
+
+      {/* D1: Natural Pine Cube Display Shelf (Left Wall Behind Window Edge) */}
+      <group position={[-1.64, 0, -0.30]} scale={0.92}>
+        <primitive object={displayShelf} />
+        {/* D7: Book Set Centered inside Row 2 Middle Cubby */}
+        <group position={[0.02, 0.788, 0]} rotation={[0, Math.PI / 2, 0]} scale={0.54}>
+          <group position={[-0.256, 0, 0]}>
+            <primitive object={bookSetShelf} />
+          </group>
+        </group>
+        {/* D5: Standing Photo Frame inside Row 3 Front Cubby */}
+        <group position={[0.02, 1.163, 0.34]} rotation={[0, 0.22, 0]} scale={0.92}>
+          <primitive object={photoFrame} />
+        </group>
+        {/* P6: Minimal White Ceramic Vase & P8 Brass Accent Vase on Top of Shelf (y = 1.557) */}
+        <group position={[0.0, 1.557, -0.26]} scale={0.72}>
+          <primitive object={ceramicVase} />
+        </group>
+        <group position={[0.02, 1.557, 0.24]} scale={0.34}>
+          <primitive object={brassVaseShelf} />
+        </group>
+      </group>
+
+      {/* D6: Minimalist Round Wall Clock Above Switch Between Slats and Door */}
+      <group position={[1.64, 1.94, ROOM_MIN_Z + 0.005]} scale={1.08}>
+        <primitive object={wallClock} />
+      </group>
+    </group>
+  );
+}
+
+/**
  * Bright Nordic Sunlight Oak Developer Living Room + Studio
  * Assembles the user-selected pack:
  * T1 (Theme), DR2 (Door), SW1 (Switches & Outlets), P3/P5/P6/P8 (Plants & Vases),
@@ -495,57 +656,7 @@ export default function BrightLivingRoom({
   const sunlitWindowMap = useMemo(() => createSunlitWindowTexture(), []);
   const wovenRugMap = useMemo(() => createWovenRugTexture(), []);
 
-  // Load curated Poly Haven CC0 models
-  const deskSucculent = usePreparedGLTF(MODEL_PATHS.pottedPlant04, {
-    hideNames: ["potted_plant_04_ground"],
-  });
-  const anthuriumMain = usePreparedGLTF(MODEL_PATHS.anthurium, {
-    onlyNames: ["anthurium_botany_01_b"],
-  });
-  const anthuriumSide = usePreparedGLTF(MODEL_PATHS.anthurium, {
-    onlyNames: ["anthurium_botany_01_c"],
-  });
-  const ceramicVase = usePreparedGLTF(MODEL_PATHS.ceramicVase);
-  const brassVaseCoffee = usePreparedGLTF(MODEL_PATHS.brassVase);
-  const brassVaseShelf = usePreparedGLTF(MODEL_PATHS.brassVase);
-  const modernPendant = usePreparedGLTF(MODEL_PATHS.modernCeilingLamp);
-  const chandelier = usePreparedGLTF(MODEL_PATHS.chandelier);
-  const ceilingFan = usePreparedGLTF(MODEL_PATHS.ceilingFan);
-  const livingSofa = usePreparedGLTF(MODEL_PATHS.sofa);
-  const coffeeTable = usePreparedGLTF(MODEL_PATHS.coffeeTable);
-  const displayShelf = usePreparedGLTF(MODEL_PATHS.displayShelves);
-  const photoFrame = usePreparedGLTF(MODEL_PATHS.photoFrame);
-  const wallClock = usePreparedGLTF(MODEL_PATHS.wallClock);
-  const bookSetShelf = usePreparedGLTF(MODEL_PATHS.bookSet);
-  const bookSetTable = usePreparedGLTF(MODEL_PATHS.bookSet);
-
-  const fanBladesRef = useRef<THREE.Object3D | null>(null);
-  const clockHoursRef = useRef<THREE.Object3D | null>(null);
-  const clockMinutesRef = useRef<THREE.Object3D | null>(null);
-  const clockSecondsRef = useRef<THREE.Object3D | null>(null);
-
-  useEffect(() => {
-    fanBladesRef.current = ceilingFan.getObjectByName("ceiling_fan_blades") ?? null;
-    clockHoursRef.current = wallClock.getObjectByName("wall_clock_hours_hand") ?? null;
-    clockMinutesRef.current = wallClock.getObjectByName("wall_clock_minute_hand") ?? null;
-    clockSecondsRef.current = wallClock.getObjectByName("wall_clock_second_hand") ?? null;
-  }, [ceilingFan, wallClock]);
-
-  useFrame((_, rawDelta) => {
-    const delta = Math.min(rawDelta, 0.05);
-    if (fanBladesRef.current) {
-      fanBladesRef.current.rotation.y += delta * (lightsOn ? 1.45 : 0.35);
-    }
-    const now = new Date();
-    const s = now.getSeconds() + now.getMilliseconds() / 1000;
-    const m = now.getMinutes() + s / 60;
-    const h = (now.getHours() % 12) + m / 60;
-    if (clockHoursRef.current) clockHoursRef.current.rotation.z = -(h / 12) * Math.PI * 2;
-    if (clockMinutesRef.current) clockMinutesRef.current.rotation.z = -(m / 60) * Math.PI * 2;
-    if (clockSecondsRef.current) clockSecondsRef.current.rotation.z = -(s / 60) * Math.PI * 2;
-  });
-
-  const lightMult = lightsOn ? 1 : 0.12;
+  const lightMult = lightsOn ? 1 : 0.14;
 
   return (
     <group>
@@ -653,11 +764,12 @@ export default function BrightLivingRoom({
           emissiveIntensity={lightsOn ? 1.45 : 0.15}
         />
       </mesh>
+      {/* Consolidated Warm Room Fill Light (Single shared overhead bounce for high GPU FPS) */}
       <pointLight
-        position={[-0.22, 1.55, -0.70]}
-        intensity={0.75 * lightMult}
-        distance={2.6}
-        color="#ffd499"
+        position={[1.05, 2.72, 0.95]}
+        intensity={1.35 * lightMult}
+        distance={7.5}
+        color="#ffeed8"
       />
 
       {/* Sunlit Nordic Garden & Sky Window (Left Wall, x = -1.89) */}
@@ -713,78 +825,7 @@ export default function BrightLivingRoom({
         rotation={[0, -Math.PI / 2, 0]}
       />
 
-      {/* ================= L1, L2, L7: CEILING LIGHTS & MODERN FAN ================= */}
-      {/* L7: Center Living-Studio Ceiling Fan Light */}
-      <group position={[0.25, ROOM_HEIGHT, 0.65]}>
-        <primitive object={ceilingFan} />
-        <pointLight
-          position={[0, -0.35, 0]}
-          intensity={1.15 * lightMult}
-          distance={5.5}
-          color="#fff4e2"
-        />
-      </group>
-
-      {/* L2: Brass Chandelier Over Living Lounge Zone */}
-      <group position={[2.08, ROOM_HEIGHT - 0.908 * 0.82, 1.55]} scale={0.82}>
-        <primitive object={chandelier} />
-        <pointLight
-          position={[0, 0.25, 0]}
-          intensity={1.35 * lightMult}
-          distance={5.2}
-          color="#ffe4ba"
-        />
-      </group>
-
-      {/* L1: Frosted Glass Modern Pendant Above Reading / Shelf Corner */}
-      <group position={[-1.44, ROOM_HEIGHT - 1.173 * 0.78, -0.34]} scale={0.78}>
-        <primitive object={modernPendant} />
-        <pointLight
-          position={[0, 0.36, 0]}
-          intensity={0.95 * lightMult}
-          distance={3.8}
-          color="#fff1d8"
-        />
-      </group>
-
-      {/* ================= P3, P5, P6, P8: POTTED PLANTS & DECORATIVE VASES ================= */}
-      {/* P3: Compact Succulent Aloe Pot on Left Side of Desk */}
-      <group position={[-0.96, 0.761, -0.02]} scale={0.88}>
-        <primitive object={deskSucculent} />
-      </group>
-
-      {/* P5 (Window Corner): Lush Anthurium inside Sleek Ceramic Ribbed Floor Planter */}
-      <group position={[-1.56, 0, 1.98]}>
-        <mesh position={[0, 0.21, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.185, 0.14, 0.42, 28]} />
-          <meshStandardMaterial color="#efeae1" roughness={0.42} />
-        </mesh>
-        <mesh position={[0, 0.40, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.165, 24]} />
-          <meshStandardMaterial color="#3b281c" roughness={0.95} />
-        </mesh>
-        <group position={[0, 0.39, 0]} scale={0.78}>
-          <primitive object={anthuriumMain} />
-        </group>
-      </group>
-
-      {/* P5 (Door Entry Planter): Companion Tropical Foliage Near Door */}
-      <group position={[3.01, 0, -0.52]}>
-        <mesh position={[0, 0.175, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.145, 0.115, 0.35, 24]} />
-          <meshStandardMaterial color="#e5dfd4" roughness={0.45} />
-        </mesh>
-        <mesh position={[0, 0.335, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.13, 20]} />
-          <meshStandardMaterial color="#3b281c" roughness={0.95} />
-        </mesh>
-        <group position={[-1.076 * 0.72, 0.32, 0]} scale={0.72}>
-          <primitive object={anthuriumSide} />
-        </group>
-      </group>
-
-      {/* ================= F4, F7: COZY DEVELOPER LIVING ROOM LOUNGE ================= */}
-      {/* Textured Nordic Ivory Woven Rug Under Living Zone */}
+      {/* Textured Nordic Ivory Woven Rug Under Living Zone (Immediate floor anchor) */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[2.16, 0.004, 1.56]}
@@ -794,53 +835,10 @@ export default function BrightLivingRoom({
         <meshStandardMaterial map={wovenRugMap} roughness={0.94} />
       </mesh>
 
-      {/* F4: Warm Plush 3-Seater Living Sofa Against Right Wall */}
-      <group position={[2.76, 0, 1.56]} rotation={[0, -Math.PI / 2, 0]} scale={0.82}>
-        <primitive object={livingSofa} />
-      </group>
-
-      {/* F7: Modern Stone & Geometric Wood Coffee Table */}
-      <group position={[1.76, 0, 1.56]} scale={0.76}>
-        <primitive object={coffeeTable} />
-      </group>
-
-      {/* P8: Brushed Brass Vase on Coffee Table (with Companion Books D7) */}
-      <group position={[1.78, 0.28, 1.44]} scale={0.38}>
-        <primitive object={brassVaseCoffee} />
-      </group>
-      <group position={[1.74, 0.28, 1.78]} rotation={[0, 0.35, 0]} scale={0.55}>
-        <group position={[-0.256, 0, 0]}>
-          <primitive object={bookSetTable} />
-        </group>
-      </group>
-
-      {/* ================= D1, D5, D6, D7, P6, P8: SHELF DISPLAY & WALL DECOR ================= */}
-      {/* D1: Natural Pine Cube Display Shelf (Left Wall Behind Window Edge) */}
-      <group position={[-1.64, 0, -0.30]} scale={0.92}>
-        <primitive object={displayShelf} />
-        {/* D7: Book Set Centered inside Row 2 Middle Cubby */}
-        <group position={[0.02, 0.788, 0]} rotation={[0, Math.PI / 2, 0]} scale={0.54}>
-          <group position={[-0.256, 0, 0]}>
-            <primitive object={bookSetShelf} />
-          </group>
-        </group>
-        {/* D5: Standing Photo Frame inside Row 3 Front Cubby */}
-        <group position={[0.02, 1.163, 0.34]} rotation={[0, 0.22, 0]} scale={0.92}>
-          <primitive object={photoFrame} />
-        </group>
-        {/* P6: Minimal White Ceramic Vase & P8 Brass Accent Vase on Top of Shelf (y = 1.557) */}
-        <group position={[0.0, 1.557, -0.26]} scale={0.72}>
-          <primitive object={ceramicVase} />
-        </group>
-        <group position={[0.02, 1.557, 0.24]} scale={0.34}>
-          <primitive object={brassVaseShelf} />
-        </group>
-      </group>
-
-      {/* D6: Minimalist Round Wall Clock Above Switch Between Slats and Door */}
-      <group position={[1.64, 1.94, ROOM_MIN_Z + 0.005]} scale={1.08}>
-        <primitive object={wallClock} />
-      </group>
+      {/* Non-blocking streamed Poly Haven furniture, plants, lights & shelf props */}
+      <Suspense fallback={null}>
+        <BrightLivingDecor lightsOn={lightsOn} />
+      </Suspense>
     </group>
   );
 }
