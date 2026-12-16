@@ -10,6 +10,7 @@ import {
   loadAvatar,
   loadClipSet,
 } from "rocketbox-threejs";
+import { IPhone16ProMax } from "./AppleHardware";
 
 export interface AvatarMotionState {
   bodyYaw: number;
@@ -21,15 +22,48 @@ export interface AvatarMotionState {
   phoneAmount: number;
 }
 
+interface PhonePoseTarget {
+  bone: THREE.Bone;
+  target: THREE.Quaternion;
+}
+
 interface LoadedRig {
   avatar: Avatar;
   clips: ClipSet;
   animator: AvatarAnimator;
   headBone?: THREE.Bone;
-  rUpperArmBone?: THREE.Bone;
-  rForearmBone?: THREE.Bone;
   rHandBone?: THREE.Bone;
+  phonePoseTargets: PhonePoseTarget[];
 }
+
+/**
+ * Verified Rocketbox `phone_talk` right-arm, wrist, and finger bone quaternions,
+ * gently tuned on `Bip01 R UpperArm` & `Bip01 R Forearm` so the held iPhone 16 Pro Max
+ * rests naturally against the right ear during the seated Contact pose with zero clipping.
+ */
+const PHONE_TALK_RIGHT_ARM_POSE: ReadonlyArray<
+  readonly [string, readonly [number, number, number, number]]
+> = [
+  ["Bip01 R Clavicle", [-0.62609, 0.09922, 0.75649, 0.16089]],
+  ["Bip01 R UpperArm", [0.41421, -0.3145, -0.54977, 0.65366]],
+  ["Bip01 R Forearm", [0, 0, 0.94274, -0.33352]],
+  ["Bip01 R Hand", [0.7051, 0.18967, 0.04962, 0.68148]],
+  ["Bip01 R Finger0", [-0.53725, -0.43175, -0.06656, 0.72149]],
+  ["Bip01 R Finger01", [0, 0, -0.00894, 0.99997]],
+  ["Bip01 R Finger02", [0, 0, 0.08591, 0.99631]],
+  ["Bip01 R Finger1", [0.18497, -0.17243, 0.06629, 0.96524]],
+  ["Bip01 R Finger11", [0, 0, 0.4727, 0.88122]],
+  ["Bip01 R Finger12", [0, 0, 0.19044, 0.98169]],
+  ["Bip01 R Finger2", [0.08264, -0.09986, 0.40513, 0.90503]],
+  ["Bip01 R Finger21", [0, 0, 0.62645, 0.77947]],
+  ["Bip01 R Finger22", [0, 0, 0.44954, 0.89328]],
+  ["Bip01 R Finger3", [0.08353, -0.08066, 0.50688, 0.85415]],
+  ["Bip01 R Finger31", [0, 0, 0.46828, 0.8836]],
+  ["Bip01 R Finger32", [0, 0, 0.40275, 0.91531]],
+  ["Bip01 R Finger4", [0.13819, -0.05118, 0.63881, 0.75512]],
+  ["Bip01 R Finger41", [0, 0, 0.60854, 0.79354]],
+  ["Bip01 R Finger42", [0, 0, 0.62639, 0.7795]],
+];
 
 /**
  * Applies an incremental rotation defined in `root`'s coordinate space
@@ -61,8 +95,8 @@ function applyRootSpaceRotation(
 }
 
 /**
- * Realistic Rigged Human Developer Avatar powered by Microsoft Rocketbox (`Male_Adult_07`)
- * with shared seated animations, blinking blendshapes, head tracking, and phone-to-ear IK.
+ * Realistic Rigged Human Developer Avatar powered by Microsoft Rocketbox (`Male_Adult_01`)
+ * with shared seated animations, blinking blendshapes, head tracking, and natural iPhone 16 Pro Max grip.
  */
 export default function RealisticCoderAvatar({
   motionRef,
@@ -84,20 +118,17 @@ export default function RealisticCoderAvatar({
       qRelInv: new THREE.Quaternion(),
       qDelta: new THREE.Quaternion(),
       qLocal: new THREE.Quaternion(),
-      qAimWorld: new THREE.Quaternion(),
-      qAimLocal: new THREE.Quaternion(),
       qHandWorld: new THREE.Quaternion(),
-      qPhoneAlign: new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(0.15, Math.PI * 0.5, 0.2, "YXZ")
+      // Aligns iPhone (+X width -> +Z_hand, +Y height -> +X_hand, +Z screen -> +Y_hand palm)
+      qPhoneAlign: new THREE.Quaternion().setFromRotationMatrix(
+        new THREE.Matrix4().makeBasis(
+          new THREE.Vector3(0, 0, 1),
+          new THREE.Vector3(1, 0, 0),
+          new THREE.Vector3(0, 1, 0)
+        )
       ),
-      qId: new THREE.Quaternion(),
       euler: new THREE.Euler(),
-      vElbow: new THREE.Vector3(),
       vHand: new THREE.Vector3(),
-      vHead: new THREE.Vector3(),
-      vEarTarget: new THREE.Vector3(),
-      vCurDir: new THREE.Vector3(),
-      vWantDir: new THREE.Vector3(),
       vOffset: new THREE.Vector3(),
     }),
     []
@@ -109,7 +140,7 @@ export default function RealisticCoderAvatar({
     let loadedAnimator: AvatarAnimator | null = null;
 
     Promise.all([
-      loadAvatar("/models/Male_Adult_07.mid.glb", {
+      loadAvatar("/models/Male_Adult_01.mid.glb", {
         castShadow: true,
         receiveShadow: true,
         hair: { alphaTest: 0.02, renderOrder: 1 },
@@ -142,14 +173,24 @@ export default function RealisticCoderAvatar({
           mesh.receiveShadow = true;
         });
 
+        const phonePoseTargets: PhonePoseTarget[] = [];
+        for (const [boneName, q] of PHONE_TALK_RIGHT_ARM_POSE) {
+          const bone = avatar.getBone(boneName);
+          if (bone) {
+            phonePoseTargets.push({
+              bone,
+              target: new THREE.Quaternion(q[0], q[1], q[2], q[3]).normalize(),
+            });
+          }
+        }
+
         setRig({
           avatar,
           clips,
           animator,
           headBone: avatar.getBone("Bip01 Head"),
-          rUpperArmBone: avatar.getBone("Bip01 R UpperArm"),
-          rForearmBone: avatar.getBone("Bip01 R Forearm"),
           rHandBone: avatar.getBone("Bip01 R Hand"),
+          phonePoseTargets,
         });
       })
       .catch((err) => {
@@ -179,7 +220,14 @@ export default function RealisticCoderAvatar({
     }
 
     if (!rig) return;
-    const { avatar, clips, animator, headBone, rUpperArmBone, rForearmBone, rHandBone } = rig;
+    const {
+      avatar,
+      clips,
+      animator,
+      headBone,
+      rHandBone,
+      phonePoseTargets,
+    } = rig;
 
     // Crossfade cleanly between seated desk posture and relaxed chair portrait/call
     const wantsRelaxed = m.relaxAmount >= 0.35 || m.phoneAmount >= 0.25;
@@ -225,52 +273,16 @@ export default function RealisticCoderAvatar({
       );
     }
 
-    // Smoothly lift right arm & aim forearm toward right ear during Contact section
-    if (m.phoneAmount > 0.02 && rUpperArmBone && rForearmBone && rHandBone && headBone) {
+    // Smoothly blend right shoulder, arm, wrist, and curled fingers into motion-captured phone_talk pose
+    if (m.phoneAmount > 0.02 && phonePoseTargets.length > 0) {
       const pa = THREE.MathUtils.smoothstep(m.phoneAmount, 0.05, 0.95);
-
-      applyRootSpaceRotation(
-        rUpperArmBone,
-        avatar.scene,
-        -0.95 * pa,
-        0.12 * pa,
-        -0.32 * pa,
-        scratch.qRoot,
-        scratch.qParent,
-        scratch.qRel,
-        scratch.qRelInv,
-        scratch.qDelta,
-        scratch.qLocal,
-        scratch.euler
-      );
-
-      avatar.scene.updateMatrixWorld(true);
-      rForearmBone.getWorldPosition(scratch.vElbow);
-      rHandBone.getWorldPosition(scratch.vHand);
-      headBone.getWorldPosition(scratch.vHead);
-
-      avatar.scene.getWorldQuaternion(scratch.qRoot);
-      scratch.vOffset.set(-0.11, 0.01, 0.03).applyQuaternion(scratch.qRoot);
-      scratch.vEarTarget.copy(scratch.vHead).add(scratch.vOffset);
-
-      scratch.vCurDir.subVectors(scratch.vHand, scratch.vElbow).normalize();
-      scratch.vWantDir.subVectors(scratch.vEarTarget, scratch.vElbow).normalize();
-
-      scratch.qAimWorld.setFromUnitVectors(scratch.vCurDir, scratch.vWantDir);
-      scratch.qAimWorld.slerp(scratch.qId, 1 - pa);
-
-      if (rForearmBone.parent) {
-        rForearmBone.parent.getWorldQuaternion(scratch.qParent);
-        scratch.qAimLocal
-          .copy(scratch.qParent)
-          .invert()
-          .multiply(scratch.qAimWorld)
-          .multiply(scratch.qParent);
-        rForearmBone.quaternion.premultiply(scratch.qAimLocal);
+      for (let i = 0; i < phonePoseTargets.length; i++) {
+        const entry = phonePoseTargets[i];
+        entry.bone.quaternion.slerp(entry.target, pa);
       }
     }
 
-    // Sync held iPhone 16 Pro cleanly to Bip01 R Hand transform inside rootRef
+    // Sync held iPhone 16 Pro Max cleanly inside his right palm (display facing ear/cheek, cameras outward)
     if (heldPhoneGroupRef.current && phoneScreenMatRef.current && rHandBone && rootRef.current) {
       const showHeld = m.phoneAmount > 0.22;
       heldPhoneGroupRef.current.visible = showHeld;
@@ -278,6 +290,11 @@ export default function RealisticCoderAvatar({
         avatar.scene.updateMatrixWorld(true);
         rHandBone.getWorldPosition(scratch.vHand);
         rHandBone.getWorldQuaternion(scratch.qHandWorld);
+
+        // Offset phone in Hand local space (+X toward fingertips, +Y inward palm side, +Z across palm)
+        scratch.vOffset.set(0.054, 0.066, 0.006).applyQuaternion(scratch.qHandWorld);
+        scratch.vHand.add(scratch.vOffset);
+
         rootRef.current.worldToLocal(scratch.vHand);
         rootRef.current.getWorldQuaternion(scratch.qRoot);
 
@@ -287,15 +304,14 @@ export default function RealisticCoderAvatar({
           .multiply(scratch.qHandWorld)
           .multiply(scratch.qPhoneAlign);
 
-        scratch.vOffset.set(0.045, 0.012, 0.018).applyQuaternion(scratch.qLocal);
-        heldPhoneGroupRef.current.position.copy(scratch.vHand).add(scratch.vOffset);
+        heldPhoneGroupRef.current.position.copy(scratch.vHand);
         heldPhoneGroupRef.current.quaternion.copy(scratch.qLocal);
       }
       const s = THREE.MathUtils.smoothstep(m.phoneAmount, 0.22, 0.45);
       heldPhoneGroupRef.current.scale.setScalar(Math.max(0.01, s));
       phoneScreenMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
         phoneScreenMatRef.current.emissiveIntensity,
-        m.phoneAmount > 0.45 ? 1.8 : 0.2,
+        m.phoneAmount > 0.45 ? 0.28 : 0.12,
         7.0,
         delta
       );
@@ -306,26 +322,14 @@ export default function RealisticCoderAvatar({
     <group ref={rootRef} position={[0, 0, 0.42]} rotation={[0, Math.PI, 0]}>
       {rig && <primitive object={rig.avatar.scene} dispose={null} />}
 
-      {/* Held iPhone 16 Pro (synced to Bip01 R Hand during Contact) */}
+      {/* Held iPhone 16 Pro Max (synced to Bip01 R Hand palm during Contact, display facing user) */}
       <group ref={heldPhoneGroupRef} visible={false}>
-        <mesh castShadow>
-          <boxGeometry args={[0.072, 0.148, 0.0082]} />
-          <meshStandardMaterial color="#27272a" metalness={0.88} roughness={0.2} />
-        </mesh>
-        <mesh position={[0.016, 0.048, -0.0052]}>
-          <boxGeometry args={[0.028, 0.03, 0.004]} />
-          <meshStandardMaterial color="#18181b" metalness={0.9} roughness={0.18} />
-        </mesh>
-        <mesh position={[0, 0, 0.0046]}>
-          <planeGeometry args={[0.066, 0.14]} />
-          <meshStandardMaterial
-            ref={phoneScreenMatRef}
-            color="#0f172a"
-            emissive="#38bdf8"
-            emissiveIntensity={0.2}
-            roughness={0.15}
-          />
-        </mesh>
+        <IPhone16ProMax
+          screenMatRef={phoneScreenMatRef}
+          screenEmissive="#0ea5e9"
+          screenIntensity={0.22}
+          inCall
+        />
       </group>
     </group>
   );

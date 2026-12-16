@@ -381,7 +381,158 @@ export function AppleMagicMouse({ position = [0.33, 0.764, -0.07] as [number, nu
 }
 
 /**
- * iPhone 16 Pro on Weighted Brushed Aluminum MagSafe Charging Dock.
+ * Detailed iPhone 16 Pro Max (77.6mm x 163.0mm x 8.25mm) in Natural/Desert Titanium.
+ * +Z is the Super Retina XDR OLED display (Dynamic Island), -Z is the frosted back glass & triple-lens Pro camera plateau.
+ */
+export function IPhone16ProMax({
+  screenMatRef,
+  screenEmissive = "#0c1f3a",
+  screenIntensity = 0.35,
+  inCall = false,
+}: {
+  screenMatRef?: React.RefObject<THREE.MeshStandardMaterial>;
+  screenEmissive?: string;
+  screenIntensity?: number;
+  inCall?: boolean;
+}) {
+  const bodyGeo = useMemo(
+    () => createRoundedSlabGeometry(0.0776, 0.163, 0.0083, 0.011, 0.0012),
+    []
+  );
+  const screenGeo = useMemo(
+    () => createRoundedSlabGeometry(0.073, 0.158, 0.001, 0.009, 0.0002),
+    []
+  );
+  const backGlassGeo = useMemo(
+    () => createRoundedSlabGeometry(0.0744, 0.1596, 0.001, 0.0095, 0.0002),
+    []
+  );
+  const cameraIslandGeo = useMemo(
+    () => createRoundedSlabGeometry(0.037, 0.037, 0.0028, 0.007, 0.0008),
+    []
+  );
+
+  // Triple Pro lenses arranged on upper-left camera plateau (viewed from -Z back)
+  const lenses: Array<[number, number]> = [
+    [-0.0085, 0.009],
+    [-0.0085, -0.009],
+    [0.0085, 0.0],
+  ];
+
+  return (
+    <group>
+      {/* Brushed Natural/Desert Titanium Frame */}
+      <mesh geometry={bodyGeo} castShadow receiveShadow>
+        <meshPhysicalMaterial
+          color="#a89f91"
+          metalness={0.86}
+          roughness={0.24}
+          clearcoat={0.18}
+        />
+      </mesh>
+
+      {/* Frosted Matte Titanium Back Glass (-Z) */}
+      <mesh geometry={backGlassGeo} position={[0, 0, -0.004]} receiveShadow>
+        <meshPhysicalMaterial
+          color="#2d2925"
+          roughness={0.48}
+          metalness={0.22}
+          clearcoat={0.25}
+          clearcoatRoughness={0.35}
+        />
+      </mesh>
+
+      {/* Metallic Apple Emblem on Back Glass (-Z) */}
+      <GlowingAppleLogo
+        position={[0, 0.002, -0.0047]}
+        rotation={[0, Math.PI, 0]}
+        scale={0.016}
+        glowIntensity={0.12}
+      />
+
+      {/* Pro Max Triple-Camera Plateau (Upper-Right when viewed from front = -X on back) */}
+      <group position={[-0.016, 0.056, -0.0052]}>
+        <mesh geometry={cameraIslandGeo} castShadow>
+          <meshPhysicalMaterial
+            color="#221f1c"
+            roughness={0.36}
+            metalness={0.35}
+            clearcoat={0.4}
+          />
+        </mesh>
+
+        {lenses.map(([lx, ly], idx) => (
+          <group key={idx} position={[lx, ly, -0.0018]}>
+            {/* Titanium Camera Ring */}
+            <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.0076, 0.0079, 0.0026, 24]} />
+              <meshStandardMaterial color="#8f8678" metalness={0.9} roughness={0.22} />
+            </mesh>
+            {/* Dark Sapphire Optical Lens */}
+            <mesh position={[0, 0, -0.0011]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.0058, 0.0058, 0.0008, 20]} />
+              <meshPhysicalMaterial
+                color="#050914"
+                metalness={0.1}
+                roughness={0.04}
+                clearcoat={1.0}
+              />
+            </mesh>
+            {/* Tiny Blue-Violet Optical Sensor Coating */}
+            <mesh position={[0, 0, -0.0016]} rotation={[0, Math.PI, 0]}>
+              <circleGeometry args={[0.0026, 16]} />
+              <meshStandardMaterial color="#1e3a8a" metalness={0.4} roughness={0.1} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* True Tone Flash (top right of island from back -> +X, +Y) */}
+        <mesh position={[0.009, 0.011, -0.0015]} rotation={[0, Math.PI, 0]}>
+          <circleGeometry args={[0.0032, 16]} />
+          <meshStandardMaterial color="#fef3c7" roughness={0.25} />
+        </mesh>
+        {/* LiDAR Scanner (bottom right of island from back -> +X, -Y) */}
+        <mesh position={[0.009, -0.011, -0.0015]} rotation={[0, Math.PI, 0]}>
+          <circleGeometry args={[0.0036, 16]} />
+          <meshStandardMaterial color="#090d16" roughness={0.2} />
+        </mesh>
+      </group>
+
+      {/* Front Super Retina XDR OLED Display (+Z) */}
+      <mesh geometry={screenGeo} position={[0, 0, 0.0040]}>
+        <meshStandardMaterial
+          ref={screenMatRef}
+          color="#060b14"
+          emissive={screenEmissive}
+          emissiveIntensity={screenIntensity}
+          roughness={0.14}
+        />
+      </mesh>
+
+      {/* Dynamic Island Pill (+Z) */}
+      <mesh position={[0, 0.068, 0.0046]}>
+        <boxGeometry args={[0.021, 0.0058, 0.0004]} />
+        <meshStandardMaterial color="#020408" roughness={0.2} />
+      </mesh>
+
+      {/* Subtle Active Call Indicator Bar when Held to Ear */}
+      {inCall && (
+        <mesh position={[0, 0.025, 0.0046]}>
+          <circleGeometry args={[0.012, 20]} />
+          <meshStandardMaterial
+            color="#10b981"
+            emissive="#10b981"
+            emissiveIntensity={0.45}
+            roughness={0.3}
+          />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+/**
+ * iPhone 16 Pro Max on Weighted Brushed Aluminum MagSafe Charging Dock.
  * Docked iPhone smoothly hides as soon as the character lifts it during Contact.
  */
 export function MagSafePhoneDock({
@@ -400,8 +551,8 @@ export function MagSafePhoneDock({
     if (dockedPhoneRef.current && screenMatRef.current) {
       dockedPhoneRef.current.visible = pa <= 0.22;
       const liftT = THREE.MathUtils.smoothstep(pa, 0.02, 0.22);
-      dockedPhoneRef.current.position.set(0, 0.095 + liftT * 0.08, 0.015 + liftT * 0.05);
-      screenMatRef.current.emissiveIntensity = 0.55 + Math.sin(t * 1.6) * 0.12;
+      dockedPhoneRef.current.position.set(0, 0.098 + liftT * 0.08, 0.015 + liftT * 0.05);
+      screenMatRef.current.emissiveIntensity = 0.42 + Math.sin(t * 1.6) * 0.1;
     }
   });
 
@@ -429,26 +580,9 @@ export function MagSafePhoneDock({
         </mesh>
       </group>
 
-      {/* Docked iPhone 16 Pro (Lifts cleanly when entering Contact) */}
-      <group ref={dockedPhoneRef} position={[0, 0.095, 0.015]} rotation={[-0.25, 0, 0]}>
-        <mesh castShadow>
-          <boxGeometry args={[0.072, 0.148, 0.0085]} />
-          <meshStandardMaterial color="#27272a" metalness={0.88} roughness={0.2} />
-        </mesh>
-        <mesh position={[0.016, 0.048, -0.0052]}>
-          <boxGeometry args={[0.028, 0.030, 0.004]} />
-          <meshStandardMaterial color="#18181b" metalness={0.9} roughness={0.18} />
-        </mesh>
-        <mesh position={[0, 0, 0.0046]}>
-          <planeGeometry args={[0.066, 0.140]} />
-          <meshStandardMaterial
-            ref={screenMatRef}
-            color="#070d18"
-            emissive="#0ea5e9"
-            emissiveIntensity={0.55}
-            roughness={0.12}
-          />
-        </mesh>
+      {/* Docked iPhone 16 Pro Max (Lifts cleanly when entering Contact) */}
+      <group ref={dockedPhoneRef} position={[0, 0.098, 0.015]} rotation={[-0.25, 0, 0]}>
+        <IPhone16ProMax screenMatRef={screenMatRef} screenEmissive="#0ea5e9" screenIntensity={0.42} />
       </group>
     </group>
   );
