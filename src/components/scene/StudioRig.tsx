@@ -33,21 +33,21 @@ function smoothWindow(x: number, inStart: number, inEnd: number, outStart: numbe
 }
 
 const ROOM_CAMERA_BOUNDS = {
-  minX: -1.60,
+  minX: -1.74,
   maxX: 3.05,
-  minY: 0.12,
-  maxY: 3.35,
-  minZ: -0.82,
-  maxZ: 3.65,
+  minY: 0.16,
+  maxY: 3.02,
+  minZ: -0.76,
+  maxZ: 3.55,
 };
 
 const ROOM_TARGET_BOUNDS = {
-  minX: -1.55,
+  minX: -1.68,
   maxX: 3.00,
-  minY: 0.05,
-  maxY: 3.10,
-  minZ: -0.82,
-  maxZ: 3.55,
+  minY: 0.08,
+  maxY: 2.95,
+  minZ: -0.76,
+  maxZ: 3.45,
 };
 
 function clampVec3(
@@ -82,7 +82,7 @@ export default function StudioRig({
   onUserInteract: () => void;
   onReady?: () => void;
 }) {
-  const { camera, pointer } = useThree();
+  const { camera, pointer, size } = useThree();
   const [activeProject, setActiveProject] = useState(0);
   const controlsRef = useRef<React.ComponentRef<typeof OrbitControls>>(null);
   const isFlyingRef = useRef(false);
@@ -247,6 +247,15 @@ export default function StudioRig({
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
 
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const aspect = size.width / Math.max(1, size.height);
+      const targetFov = aspect < 0.9 ? THREE.MathUtils.clamp(42 + (0.9 - aspect) * 34, 42, 60) : 42;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
+    }
+
     smoothedProgress.current = THREE.MathUtils.damp(
       smoothedProgress.current,
       scrollProgressRef.current,
@@ -391,66 +400,65 @@ export default function StudioRig({
 
   return (
     <>
-      <color attach="background" args={["#07090f"]} />
-      <fog attach="fog" args={["#07090f", 5.5, 13.0]} />
+      <color attach="background" args={["#ebe6dc"]} />
 
-      {/* Local Studio Softbox HDR Environment */}
+      {/* Bright Nordic Daylight Softbox HDR Environment */}
       <Environment resolution={256}>
         <group rotation={[-Math.PI / 4, 0, 0]}>
           <Lightformer
             form="rect"
-            intensity={1.85}
-            color="#fff4e6"
-            scale={[4.5, 2.5, 1]}
-            position={[0.8, 3.6, 1.5]}
+            intensity={2.25}
+            color="#fff9ee"
+            scale={[5.2, 3.0, 1]}
+            position={[0.6, 3.6, 1.4]}
             rotation={[Math.PI / 2.2, 0, 0]}
           />
           <Lightformer
             form="rect"
-            intensity={1.3}
-            color="#bae6fd"
-            scale={[3.5, 2.2, 1]}
-            position={[3.6, 1.8, -1.2]}
-            rotation={[0, -Math.PI / 2, 0]}
+            intensity={1.75}
+            color="#e0f2fe"
+            scale={[4.0, 2.8, 1]}
+            position={[-3.4, 2.0, 0.5]}
+            rotation={[0, Math.PI / 2, 0]}
           />
           <Lightformer
             form="rect"
-            intensity={1.4}
-            color="#fdba74"
-            scale={[3.2, 2.0, 1]}
-            position={[-3.2, 2.2, -1.5]}
-            rotation={[0, Math.PI / 2.5, 0]}
+            intensity={1.35}
+            color="#fef3c7"
+            scale={[3.8, 2.2, 1]}
+            position={[3.6, 1.8, 1.2]}
+            rotation={[0, -Math.PI / 2, 0]}
           />
         </group>
       </Environment>
 
-      {/* Studio 3-Point + Midnight Window Fill Lighting */}
-      <ambientLight intensity={0.32} color="#dbeafe" />
+      {/* Warm Nordic Sunlight + Daylight Window Fill */}
+      <ambientLight intensity={0.68} color="#fffbf3" />
 
       <directionalLight
-        position={[2.0, 2.8, -1.6]}
-        intensity={1.45}
-        color="#fff2e2"
+        position={[-2.6, 2.75, 1.4]}
+        intensity={1.85}
+        color="#fff4e0"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-near={0.5}
-        shadow-camera-far={7}
-        shadow-camera-left={-2}
-        shadow-camera-right={2}
-        shadow-camera-top={2}
-        shadow-camera-bottom={-1}
+        shadow-camera-far={9}
+        shadow-camera-left={-3}
+        shadow-camera-right={3}
+        shadow-camera-top={3}
+        shadow-camera-bottom={-1.5}
         shadow-bias={-0.0005}
       />
 
-      {/* Cool Midnight Skyline Rim Light from Left Window */}
-      <directionalLight position={[-2.2, 2.1, 1.6]} intensity={1.15} color="#38bdf8" />
+      {/* Overhead Soft Daylight Bounce Fill */}
+      <directionalLight position={[1.8, 2.9, 1.8]} intensity={0.85} color="#f1f5f9" />
 
       {/* Soft Front Portrait Key Fill */}
-      <pointLight position={[0.75, 1.45, -0.75]} intensity={0.85} distance={3.0} color="#fef3c7" />
+      <pointLight position={[0.75, 1.45, -0.55]} intensity={0.65} distance={3.2} color="#fef3c7" />
 
-      {/* Warm Reading Light on Floating Book Covers & Spread */}
-      <pointLight position={[-0.42, 1.42, 0.42]} intensity={0.65} distance={1.6} color="#fff3df" />
+      {/* Soft Reading Light on Floating Book Covers & Spread */}
+      <pointLight position={[-0.42, 1.42, 0.42]} intensity={0.55} distance={1.8} color="#fff6e6" />
 
       <group
         onClick={(e) => {
@@ -474,7 +482,7 @@ export default function StudioRig({
         onInspectTarget={onInspectTarget}
       />
 
-      <ContactShadows position={[0, 0.002, 0]} opacity={0.58} scale={6.5} blur={2.2} far={2.4} />
+      <ContactShadows position={[0, 0.002, 0]} opacity={0.42} scale={7.5} blur={2.4} far={2.4} />
       <OrbitControls
         ref={controlsRef}
         makeDefault
@@ -498,7 +506,7 @@ export default function StudioRig({
         }}
       />
       <EffectComposer>
-        <Bloom mipmapBlur luminanceThreshold={1.45} intensity={0.35} />
+        <Bloom mipmapBlur luminanceThreshold={1.55} intensity={0.28} />
       </EffectComposer>
     </>
   );

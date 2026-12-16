@@ -8,14 +8,22 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: #07090f;
+  background-color: #ebe6dc;
   color: #f8fafc;
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 body {
-  overflow-x: hidden;
-  background-color: #07090f;
+  background-color: #ebe6dc;
+  overflow-wrap: break-word;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 ::-webkit-scrollbar {

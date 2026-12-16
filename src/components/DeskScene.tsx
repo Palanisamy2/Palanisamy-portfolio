@@ -34,7 +34,7 @@ export default function DeskScene({
 }) {
   return (
     <div
-      className={`fixed inset-0 w-full h-screen z-0 ${
+      className={`fixed inset-0 w-full h-dvh z-0 ${
         cameraMode !== "tour" ? "cursor-grab active:cursor-grabbing" : ""
       }`}
     >

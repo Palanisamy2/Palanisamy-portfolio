@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Sparkles, useTexture } from "@react-three/drei";
 import * as THREE from "three";
@@ -9,6 +9,7 @@ import OxbloodBook, { BookViewMode } from "./OxbloodBook";
 import { InspectTargetId } from "./inspectTargets";
 import { useExperienceMonitorTexture } from "./useExperienceMonitorTexture";
 import GlowingAppleLogo from "./GlowingAppleLogo";
+import BrightLivingRoom from "./BrightLivingRoom";
 
 export interface PropsMotionState {
   chairYaw: number;
@@ -92,6 +93,7 @@ export default function StudioProps({
   const chairRef = useRef<THREE.Group>(null!);
   const bookProgressRef = useRef(0);
   const phoneAmountRef = useRef(0);
+  const [roomLightsOn, setRoomLightsOn] = useState(true);
 
   const lightbarTarget = useMemo(() => {
     const obj = new THREE.Object3D();
@@ -99,13 +101,12 @@ export default function StudioProps({
     return obj;
   }, []);
 
-  const [walnutMap, walnutBump, deskmatMap, deskmatBump, ideScreenMap, cityNightMap] = useTexture([
+  const [walnutMap, walnutBump, deskmatMap, deskmatBump, ideScreenMap] = useTexture([
     "/textures/walnut-map.png",
     "/textures/walnut-bump.png",
     "/textures/deskmat-map.png",
     "/textures/deskmat-bump.png",
     "/textures/ide-screen.png",
-    "/textures/city-night.png",
   ]);
 
   useMemo(() => {
@@ -130,9 +131,7 @@ export default function StudioProps({
 
     ideScreenMap.colorSpace = THREE.SRGBColorSpace;
     ideScreenMap.anisotropy = 8;
-
-    cityNightMap.colorSpace = THREE.SRGBColorSpace;
-  }, [walnutMap, walnutBump, deskmatMap, deskmatBump, ideScreenMap, cityNightMap]);
+  }, [walnutMap, walnutBump, deskmatMap, deskmatBump, ideScreenMap]);
 
   const experienceScreenMap = useExperienceMonitorTexture();
   const showExperienceOnMonitor =
@@ -156,107 +155,13 @@ export default function StudioProps({
 
   return (
     <group>
-      {/* ================= MIDNIGHT HOME STUDIO ARCHITECTURE ================= */}
-      {/* Matte Slate Floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[14, 14]} />
-        <meshStandardMaterial color="#0b0f17" roughness={0.82} metalness={0.08} />
-      </mesh>
-
-      {/* Rear Acoustic Dark Felt Backing Wall */}
-      <mesh position={[0, 1.9, -0.88]} receiveShadow>
-        <boxGeometry args={[6.8, 3.8, 0.05]} />
-        <meshStandardMaterial color="#0f141e" roughness={0.92} />
-      </mesh>
-
-      {/* Vertical Walnut Acoustic Slats Behind Setup */}
-      {Array.from({ length: 30 }).map((_, i) => {
-        const x = -1.80 + i * 0.125;
-        return (
-          <mesh key={i} position={[x, 1.85, -0.84]} castShadow receiveShadow>
-            <boxGeometry args={[0.052, 3.2, 0.032]} />
-            <meshStandardMaterial map={walnutMap} bumpMap={walnutBump} bumpScale={0.002} roughness={0.62} />
-          </mesh>
-        );
-      })}
-
-      {/* Warm Amber Upper Architectural LED Cove (Continuous glow behind slats) + Cool Cyan Desk Wash */}
-      <mesh position={[0, 1.56, -0.858]}>
-        <boxGeometry args={[2.7, 0.016, 0.012]} />
-        <meshStandardMaterial color="#ffcf87" emissive="#ff9f38" emissiveIntensity={2.6} />
-      </mesh>
-      <pointLight position={[0, 1.55, -0.72]} intensity={0.95} distance={2.6} color="#ffaa4d" />
-
-      <mesh position={[0, 0.84, -0.858]}>
-        <boxGeometry args={[2.1, 0.014, 0.012]} />
-        <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={1.6} />
-      </mesh>
-      <pointLight position={[0, 0.92, -0.72]} intensity={0.55} distance={2.2} color="#38bdf8" />
-
-      {/* Left Architectural Night City Window (Adds Deep Home-Office Spatial Depth!) */}
-      <group position={[-1.72, 1.48, 0.15]} rotation={[0, Math.PI / 2, 0]}>
-        {/* Blurred Bokeh Night Skyline Backdrop */}
-        <mesh position={[0, 0, -0.04]}>
-          <planeGeometry args={[2.1, 2.2]} />
-          <meshBasicMaterial map={cityNightMap} />
-        </mesh>
-        {/* Subtle Glass Reflection Overlay */}
-        <mesh position={[0, 0, -0.01]}>
-          <planeGeometry args={[2.06, 2.16]} />
-          <meshPhysicalMaterial
-            color="#0f172a"
-            transparent
-            opacity={0.22}
-            roughness={0.06}
-            clearcoat={1.0}
-          />
-        </mesh>
-        {/* Matte-Black Aluminum Window Frame & Mullions */}
-        <mesh position={[0, 1.1, 0.02]}>
-          <boxGeometry args={[2.2, 0.06, 0.08]} />
-          <meshStandardMaterial color="#11151d" metalness={0.75} roughness={0.3} />
-        </mesh>
-        <mesh position={[0, -1.1, 0.02]}>
-          <boxGeometry args={[2.2, 0.08, 0.10]} />
-          <meshStandardMaterial color="#11151d" metalness={0.75} roughness={0.3} />
-        </mesh>
-        {[-1.06, 0, 1.06].map((mx, i) => (
-          <mesh key={i} position={[mx, 0, 0.02]}>
-            <boxGeometry args={[0.05, 2.22, 0.08]} />
-            <meshStandardMaterial color="#11151d" metalness={0.75} roughness={0.3} />
-          </mesh>
-        ))}
-      </group>
-
-      {/* Right & Rear Enclosure Walls */}
-      <mesh position={[3.2, 1.9, 0.5]} rotation={[0, -Math.PI / 2, 0]} receiveShadow>
-        <planeGeometry args={[10, 4.0]} />
-        <meshStandardMaterial color="#0b0f17" roughness={0.92} />
-      </mesh>
-      <mesh position={[0, 1.9, 3.8]} rotation={[0, Math.PI, 0]} receiveShadow>
-        <planeGeometry args={[8, 4.0]} />
-        <meshStandardMaterial color="#0a0e16" roughness={0.92} />
-      </mesh>
-
-      {/* Floating Walnut Studio Wall Shelf (Right Rear) */}
-      <group position={[0.88, 1.66, -0.76]}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[0.74, 0.026, 0.16]} />
-          <meshStandardMaterial map={walnutMap} roughness={0.5} />
-        </mesh>
-        <mesh position={[-0.20, 0.072, 0]} castShadow>
-          <cylinderGeometry args={[0.024, 0.036, 0.115, 20]} />
-          <meshStandardMaterial color="#1e293b" roughness={0.45} />
-        </mesh>
-        <mesh position={[0.16, 0.058, 0]} castShadow>
-          <boxGeometry args={[0.038, 0.092, 0.088]} />
-          <meshStandardMaterial color="#cbd5e1" roughness={0.6} />
-        </mesh>
-        <mesh position={[0.205, 0.052, 0]} castShadow>
-          <boxGeometry args={[0.034, 0.082, 0.082]} />
-          <meshStandardMaterial color="#9a3412" roughness={0.6} />
-        </mesh>
-      </group>
+      {/* ================= BRIGHT NORDIC SUNLIGHT OAK LIVING STUDIO ARCHITECTURE ================= */}
+      <BrightLivingRoom
+        walnutMap={walnutMap}
+        walnutBump={walnutBump}
+        lightsOn={roomLightsOn}
+        onToggleLights={() => setRoomLightsOn((prev) => !prev)}
+      />
 
       {/* ================= EXECUTIVE WALNUT DESK & FELT MAT ================= */}
       <group position={[0, 0, -0.32]}>
@@ -643,38 +548,6 @@ export default function StudioProps({
         opacity={0.14}
         color="#f8fafc"
       />
-
-      {/* ================= MONSTERA CERAMIC PLANTER ================= */}
-      <group position={[-0.96, 0.764, -0.02]}>
-        <mesh position={[0, 0.055, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.068, 0.052, 0.11, 24]} />
-          <meshStandardMaterial color="#1f2937" roughness={0.68} />
-        </mesh>
-        <mesh position={[0, 0.106, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.062, 20]} />
-          <meshStandardMaterial color="#271c15" roughness={0.95} />
-        </mesh>
-        {[0, 1.1, 2.3, 3.6, 4.9].map((ang, i) => (
-          <group key={i} rotation={[0, ang, 0]}>
-            <mesh position={[0.045, 0.15 + (i % 2) * 0.025, 0]} rotation={[0.3, 0, -0.65]} castShadow>
-              <sphereGeometry args={[0.044, 12, 10]} />
-              <meshStandardMaterial color="#166534" roughness={0.52} />
-            </mesh>
-          </group>
-        ))}
-      </group>
-
-      {/* ================= DESK REFERENCE BOOK STACK & CLASSIC OXBLOOD FOLIO ================= */}
-      <group position={[-0.82, 0.764, -0.24]} rotation={[0, 0.16, 0]}>
-        <mesh position={[0, 0.016, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.25, 0.032, 0.33]} />
-          <meshStandardMaterial color="#1e3a5f" roughness={0.62} />
-        </mesh>
-        <mesh position={[0.008, 0.016, 0]}>
-          <boxGeometry args={[0.24, 0.026, 0.318]} />
-          <meshStandardMaterial color="#ede4d3" roughness={0.88} />
-        </mesh>
-      </group>
 
       <OxbloodBook
         bookProgressRef={bookProgressRef}
